@@ -1,36 +1,49 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# cais.
 
-## Getting Started
+SaaS para videomakers e fotógrafos gerenciarem clientes, agenda e entregas.
+Stack: Next.js 16 · Supabase · Tailwind + shadcn/ui · Cloudflare R2 · Resend · Vercel.
 
-First, run the development server:
+## Rodar localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # preencha as chaves
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 1. Supabase
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Crie um projeto em [supabase.com](https://supabase.com).
+2. **Project Settings > API Keys**: copie a URL e a *publishable key* para o `.env.local`.
+3. **SQL Editor**: cole e rode cada arquivo de `supabase/migrations/` em ordem.
+4. **Authentication > URL Configuration**:
+   - *Site URL*: `http://localhost:3000` (depois troque pela URL da Vercel)
+   - *Redirect URLs*: adicione `http://localhost:3000/auth/callback` e
+     `https://SEU-PROJETO.vercel.app/auth/callback`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 2. Login com Google
 
-## Learn More
+1. Em [console.cloud.google.com](https://console.cloud.google.com), crie um projeto.
+2. **APIs e serviços > Tela de consentimento OAuth**: configure como "Externo".
+3. **Credenciais > Criar credenciais > ID do cliente OAuth** (Aplicativo da Web).
+   - *URI de redirecionamento autorizado*: `https://xxxx.supabase.co/auth/v1/callback`
+     (a URL aparece no Supabase em **Authentication > Providers > Google**).
+4. Cole o Client ID e o Secret no Supabase, em **Authentication > Providers > Google**, e ative.
 
-To learn more about Next.js, take a look at the following resources:
+O login por e-mail (link mágico) já funciona sem configuração extra.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 3. Deploy na Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Add New > Project** e escolha o repositório `cais`.
+2. Em **Environment Variables**, cole as variáveis do `.env.local`
+   (com `NEXT_PUBLIC_SITE_URL` = URL da Vercel).
+3. Deploy. Cada `git push` gera um deploy novo.
 
-## Deploy on Vercel
+## Fases
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] 1. Setup, auth, layout, identidade visual
+- [ ] 2. Clientes + checklist + anotações
+- [ ] 3. Entregas + upload R2 + portal público + download
+- [ ] 4. Feedbacks + e-mail
+- [ ] 5. Agenda + tarefas + Google Calendar
+- [ ] 6. Dashboard, polimento, responsividade
