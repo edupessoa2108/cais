@@ -42,7 +42,7 @@ O login por e-mail (link mágico) já funciona sem configuração extra.
 ## Fases
 
 - [x] 1. Setup, auth, layout, identidade visual
-- [ ] 2. Clientes + checklist + anotações
+- [x] 2. Clientes + checklist + anotações
 - [ ] 3. Entregas + upload R2 + portal público + download
 - [ ] 4. Feedbacks + e-mail
 - [ ] 5. Agenda + tarefas + Google Calendar

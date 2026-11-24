@@ -29,7 +29,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-screen flex-col lg:flex-row">
       <aside className="flex flex-col gap-4 bg-petroleo p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:gap-8 lg:p-6">
         <Logo />
-        <Nav />
+        <Suspense fallback={<div className="h-9 lg:h-52" />}>
+          <Nav />
+        </Suspense>
         <div className="flex items-center justify-between gap-2 lg:mt-auto lg:block lg:space-y-2">
           <Suspense>
             <UserBox />
