@@ -1,29 +1,313 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Check, Download, FolderLock, MessageSquareText, Play } from "lucide-react";
 import { Logo } from "@/components/logo";
+
+export const metadata: Metadata = {
+  title: "cais. · Entregue vídeos e fotos num portal com a cara do seu cliente",
+  description:
+    "Clientes, agenda, tarefas e entregas num só lugar. Seus arquivos continuam no seu Google Drive; o cliente assiste, aprova e baixa num portal privado.",
+};
+
+const PLANS = [
+  {
+    name: "Grátis",
+    price: "R$ 0",
+    note: "para sempre",
+    pitch: "Para conhecer com seus primeiros clientes.",
+    items: ["2 clientes", "Portal Social, Álbum e Entregas", "Google Drive e Agenda", "Feedback e aprovação"],
+  },
+  {
+    name: "Profissional",
+    price: "R$ 59",
+    note: "por mês",
+    pitch: "Para quem vive de audiovisual e atende uma carteira fixa.",
+    items: ["Até 20 clientes", "Tudo do Grátis", "Portais com senha", "Downloads em ZIP e versões"],
+    featured: true,
+  },
+  {
+    name: "Estúdio",
+    price: "R$ 129",
+    note: "por mês",
+    pitch: "Para produtoras e agências com muitos clientes.",
+    items: ["Clientes ilimitados", "Tudo do Profissional", "Equipe com vários acessos (em breve)", "Suporte prioritário"],
+  },
+];
+
+const FLOW = [
+  ["Agende", "A captação entra na sua Google Agenda, com cliente e projeto já ligados."],
+  ["Organize", "Tarefas com checklist e prazos para cada entrega, sem planilha paralela."],
+  ["Envie", "Os arquivos sobem direto para o seu Google Drive, na pasta do cliente."],
+  ["Entregue", "O cliente recebe um link privado e vê tudo como num perfil de rede social."],
+  ["Aprove", "Ele comenta, pede ajuste ou aprova cada arquivo. Você recebe o aviso na hora."],
+];
+
+const FAQ = [
+  ["Meus vídeos ficam guardados na cais?", "Não. Os originais ficam no seu Google Drive, em pastas criadas pela plataforma. A cais só guarda as informações da entrega e as miniaturas."],
+  ["O cliente precisa ter conta ou Google?", "Não. Ele abre um link privado, com senha opcional, e assiste, comenta e baixa sem cadastro."],
+  ["O vídeo perde qualidade?", "Não. O download entrega o arquivo original, idêntico ao que você enviou."],
+  ["Posso cancelar quando quiser?", "Sim. Sem fidelidade. Seus arquivos continuam no seu Drive mesmo depois do cancelamento."],
+];
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col bg-petroleo px-4 text-white sm:px-8">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between py-6">
-        <Logo />
-        <Link href="/login" className="text-sm text-white/80 hover:text-white">
-          Entrar
-        </Link>
+    <div className="bg-[#f6f7f5] text-petroleo">
+      {/* Abertura: a promessa e o produto lado a lado */}
+      <header className="bg-petroleo text-white">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-6 sm:px-8">
+          <Logo />
+          <div className="flex items-center gap-5 text-sm">
+            <a href="#planos" className="text-white/75 hover:text-white">Planos</a>
+            <Link href="/login" className="text-white/75 hover:text-white">Entrar</Link>
+          </div>
+        </nav>
+        <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28">
+          <div className="space-y-7">
+            <h1 className="font-heading text-[2.6rem] font-semibold leading-[1.04] tracking-tight sm:text-6xl">
+              O trabalho chega ao cliente do jeito que ele merece.
+            </h1>
+            <p className="max-w-xl text-lg leading-relaxed text-white/75">
+              Clientes, agenda, tarefas e entregas num só lugar. Seu cliente assiste, aprova e baixa num portal privado com Stories, Feed e Reels. Os
+              arquivos continuam no seu Google Drive.
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href="/login" className="rounded-xl bg-sunset px-6 py-3.5 font-medium text-white transition hover:bg-sunset/90">
+                Criar conta e testar
+              </Link>
+              <span className="text-sm text-white/60">14 dias grátis nos planos pagos, sem cartão.</span>
+            </div>
+          </div>
+          <PortalPreview />
+        </section>
       </header>
-      <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-6 pb-24">
-        <h1 className="max-w-3xl text-5xl font-semibold leading-tight sm:text-6xl">
-          Seus clientes, sua agenda e suas entregas. Num só cais.
-        </h1>
-        <p className="max-w-xl text-lg text-white/70">
-          Entregue vídeos e fotos num portal bonito, com a cara de cada cliente.
-        </p>
-        <Link
-          href="/login"
-          className="w-fit rounded-xl bg-sunset px-6 py-3 font-medium text-white hover:bg-sunset/90"
-        >
-          Começar agora
-        </Link>
+
+      {/* Três jeitos de entregar = três perfis de cliente */}
+      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-28">
+        <h2 className="max-w-2xl font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Um portal para cada tipo de trabalho.</h2>
+        <p className="mt-3 max-w-2xl text-lg text-petroleo/70">Você escolhe o modelo por cliente ou por entrega. A plataforma organiza sozinha pelo formato de cada arquivo.</p>
+        <div className="mt-12 grid gap-10 md:grid-cols-3">
+          <Model
+            title="Social"
+            who="Social media e agências"
+            text="Stories no topo, Feed e Reels. O cliente revê a campanha do mês como se fosse o próprio perfil e aprova cada peça."
+            art={<SocialArt />}
+          />
+          <Model
+            title="Álbum / Evento"
+            who="Casamentos e eventos"
+            text="Capa grande, capítulos, filmes em destaque e fotos em mosaico. Uma leitura calma, feita para emocionar."
+            art={<AlbumArt />}
+          />
+          <Model
+            title="Entregas"
+            who="Videomakers e fotógrafos"
+            text="Lista direta de arquivos para avaliar, comentar, aprovar e baixar, com histórico de versões."
+            art={<FilesArt />}
+          />
+        </div>
       </section>
-    </main>
+
+      {/* Fluxo real, em sequência */}
+      <section className="border-y border-petroleo/10 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-24">
+          <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Da captação à aprovação.</h2>
+          <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+            {FLOW.map(([t, d], n) => (
+              <li key={t} className="space-y-2 border-t-2 border-sunset pt-4">
+                <p className="font-heading text-sm text-sunset">{n + 1}</p>
+                <p className="font-heading text-xl font-semibold">{t}</p>
+                <p className="text-sm leading-relaxed text-petroleo/70">{d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Privacidade: o diferencial técnico */}
+      <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 sm:px-8 sm:py-28 lg:grid-cols-2">
+        <div className="space-y-4">
+          <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Seus arquivos não saem do seu Drive.</h2>
+          <p className="text-lg leading-relaxed text-petroleo/70">
+            A cais conecta a sua conta Google e só enxerga as pastas que ela mesma cria. Nada fica público: o cliente assiste por um link privado que
+            você pode trocar ou desligar quando quiser.
+          </p>
+        </div>
+        <ul className="grid gap-5 sm:grid-cols-2">
+          <Fact icon={<FolderLock className="size-5" />} title="Sem pastas públicas" text="Nenhum arquivo é compartilhado no Google Drive." />
+          <Fact icon={<Play className="size-5" />} title="Vídeo sem esperar" text="O player começa a tocar sem baixar o arquivo inteiro." />
+          <Fact icon={<Download className="size-5" />} title="Original intacto" text="O download é idêntico ao arquivo que você enviou." />
+          <Fact icon={<MessageSquareText className="size-5" />} title="Feedback por arquivo" text="Comentários, ajustes e aprovações num só histórico." />
+        </ul>
+      </section>
+
+      {/* Planos */}
+      <section id="planos" className="scroll-mt-6 bg-petroleo text-white">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-24">
+          <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Planos simples.</h2>
+          <p className="mt-3 text-white/70">14 dias grátis nos planos pagos, sem cartão. Cancele quando quiser.</p>
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {PLANS.map((p) => (
+              <div key={p.name} className={`flex flex-col rounded-2xl p-7 ${p.featured ? "bg-white text-petroleo" : "border border-white/15"}`}>
+                <p className="font-heading text-lg font-semibold">{p.name}</p>
+                <p className="mt-4">
+                  <span className="font-heading text-5xl font-semibold tracking-tight">{p.price}</span>{" "}
+                  <span className={p.featured ? "text-petroleo/60" : "text-white/60"}>{p.note}</span>
+                </p>
+                <p className={`mt-3 text-sm ${p.featured ? "text-petroleo/70" : "text-white/70"}`}>{p.pitch}</p>
+                <ul className="mt-6 flex-1 space-y-2.5 text-sm">
+                  {p.items.map((i) => (
+                    <li key={i} className="flex gap-2">
+                      <Check className="mt-0.5 size-4 shrink-0 text-sunset" /> {i}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href="/login"
+                  className={`mt-8 rounded-xl px-5 py-3 text-center font-medium transition ${
+                    p.featured ? "bg-sunset text-white hover:bg-sunset/90" : "bg-white/10 hover:bg-white/20"
+                  }`}
+                >
+                  {p.price === "R$ 0" ? "Criar conta grátis" : "Testar 14 dias grátis"}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Perguntas */}
+      <section className="mx-auto max-w-3xl px-4 py-20 sm:px-8 sm:py-24">
+        <h2 className="font-heading text-3xl font-semibold tracking-tight">Perguntas frequentes</h2>
+        <div className="mt-8 divide-y divide-petroleo/10 border-y border-petroleo/10">
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
+                {q}
+                <span className="text-xl text-sunset transition group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 leading-relaxed text-petroleo/70">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-sunset p-8 text-white sm:flex-row sm:items-center sm:p-12">
+          <p className="max-w-xl font-heading text-2xl font-semibold leading-snug sm:text-3xl">Sua próxima entrega pode chegar no portal.</p>
+          <Link href="/login" className="shrink-0 rounded-xl bg-white px-6 py-3.5 font-medium text-petroleo hover:bg-white/90">
+            Criar conta e testar
+          </Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-petroleo/10 py-8 text-center text-sm text-petroleo/60">
+        <Logo className="text-lg text-petroleo" /> · Feito para profissionais do audiovisual
+      </footer>
+    </div>
+  );
+}
+
+function Model({ title, who, text, art }: { title: string; who: string; text: string; art: React.ReactNode }) {
+  return (
+    <article className="space-y-4">
+      <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-petroleo/[0.06] p-5">{art}</div>
+      <p className="text-sm text-sunset">{who}</p>
+      <h3 className="font-heading text-2xl font-semibold">{title}</h3>
+      <p className="leading-relaxed text-petroleo/70">{text}</p>
+    </article>
+  );
+}
+
+function Fact({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <li className="space-y-2">
+      <span className="flex size-10 items-center justify-center rounded-full bg-sunset/15 text-sunset">{icon}</span>
+      <p className="font-heading font-semibold">{title}</p>
+      <p className="text-sm leading-relaxed text-petroleo/70">{text}</p>
+    </li>
+  );
+}
+
+// Miniatura do portal do cliente desenhada em CSS (sem imagens de terceiros).
+function PortalPreview() {
+  const tones = ["from-amber-300 to-rose-400", "from-sky-300 to-indigo-400", "from-emerald-300 to-teal-500", "from-fuchsia-300 to-orange-300"];
+  return (
+    <div className="mx-auto w-full max-w-[300px] rounded-[2.4rem] border-[6px] border-white/15 bg-[#eceef1] p-3 text-petroleo shadow-2xl shadow-black/30" aria-hidden>
+      <div className="h-16 rounded-t-[1.6rem] bg-sunset" />
+      <div className="-mt-6 ml-3 size-12 rounded-full border-4 border-[#eceef1] bg-petroleo" />
+      <p className="ml-3 mt-1 font-heading text-sm font-semibold">Ana & Pedro</p>
+      <div className="mt-3 flex gap-2.5 px-2">
+        {tones.map((t) => (
+          <span key={t} className="rounded-full bg-gradient-to-tr from-sunset to-amber-300 p-[2px]">
+            <span className={`block size-11 rounded-full border-2 border-[#eceef1] bg-gradient-to-br ${t}`} />
+          </span>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-4 border-b border-petroleo/10 px-2 text-[11px]">
+        <span className="border-b-2 border-sunset pb-1 font-semibold">Feed</span>
+        <span className="text-petroleo/50">Reels</span>
+        <span className="text-petroleo/50">Entregas</span>
+      </div>
+      <div className="mt-3 overflow-hidden rounded-xl bg-white">
+        <div className="relative aspect-[4/5] bg-gradient-to-br from-petroleo via-[#1f5d6e] to-sunset/80">
+          <span className="absolute inset-0 m-auto flex size-12 items-center justify-center rounded-full bg-white/90">
+            <Play className="ml-0.5 size-5 fill-petroleo" />
+          </span>
+          <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 text-[10px] text-white">2:14</span>
+        </div>
+        <div className="flex items-center justify-between p-2.5 text-[11px]">
+          <span className="font-semibold">Filme do casamento</span>
+          <span className="rounded-full border border-sunset px-2 py-0.5 text-sunset">Baixar</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SocialArt() {
+  return (
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex gap-2">
+        {[0, 1, 2, 3].map((i) => (
+          <span key={i} className="size-9 rounded-full bg-gradient-to-tr from-sunset to-amber-300 p-[2px]">
+            <span className="block size-full rounded-full border-2 border-[#eef0ee] bg-petroleo/25" />
+          </span>
+        ))}
+      </div>
+      <div className="grid flex-1 grid-cols-3 gap-1.5">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <span key={i} className={`rounded-md ${i % 3 === 1 ? "bg-sunset/70" : "bg-petroleo/20"}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AlbumArt() {
+  return (
+    <div className="flex h-full flex-col gap-2">
+      <div className="flex flex-1 items-end rounded-lg bg-petroleo p-3">
+        <span className="font-serif text-lg italic text-white">Ana & Pedro</span>
+      </div>
+      <div className="grid h-1/3 grid-cols-[2fr_1fr_1fr] gap-1.5">
+        <span className="rounded-md bg-sunset/60" />
+        <span className="rounded-md bg-petroleo/20" />
+        <span className="rounded-md bg-petroleo/30" />
+      </div>
+    </div>
+  );
+}
+
+function FilesArt() {
+  return (
+    <div className="flex h-full flex-col justify-center gap-2">
+      {["Aprovado", "Ajustes", "Aguardando"].map((s, i) => (
+        <div key={s} className="flex items-center gap-3 rounded-lg bg-white p-2.5">
+          <span className={`size-8 rounded ${i === 1 ? "bg-sunset/60" : "bg-petroleo/25"}`} />
+          <span className="h-2 flex-1 rounded bg-petroleo/15" />
+          <span className={`rounded-full px-2 py-0.5 text-[10px] ${i === 0 ? "bg-emerald-100 text-emerald-800" : i === 1 ? "bg-amber-100 text-amber-800" : "bg-petroleo/10"}`}>{s}</span>
+        </div>
+      ))}
+    </div>
   );
 }
