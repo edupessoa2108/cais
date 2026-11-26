@@ -19,6 +19,10 @@ export function Img({ src, alt, className, fallbackSrc }: { src: string; alt: st
           alt={alt}
           loading="lazy"
           decoding="async"
+          // Em conexões rápidas a imagem termina antes do React assumir a página e o onLoad se perde.
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth > 0) setState("ok");
+          }}
           onLoad={() => setState("ok")}
           onError={() => (fallbackSrc && current !== fallbackSrc ? setCurrent(fallbackSrc) : setState("error"))}
           className={cn("size-full object-cover transition-opacity duration-300", state === "ok" ? "opacity-100" : "opacity-0")}
