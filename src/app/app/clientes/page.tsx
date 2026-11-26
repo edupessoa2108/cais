@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { brandingUrl } from "@/lib/format";
-import type { Client } from "@/lib/types";
+import { DELIVERY_MODE_LABEL, RELATIONSHIP_LABEL, type Client } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Clientes" };
 
@@ -50,7 +50,7 @@ async function ClientList() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{c.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {c.delivery_mode === "monthly" ? "Recorrente" : "Por projeto"}
+                    {DELIVERY_MODE_LABEL[c.delivery_mode]} · {RELATIONSHIP_LABEL[c.relationship_status]}
                   </p>
                 </div>
               </div>

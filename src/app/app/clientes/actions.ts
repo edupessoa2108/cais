@@ -15,10 +15,29 @@ const optionalText = z
 
 const clientSchema = z.object({
   name: z.string().trim().min(1, "Informe o nome do cliente.").max(120),
+  contact_name: optionalText,
   email: optionalText.pipe(z.email("E-mail inválido.").nullable()),
   phone: optionalText,
+  whatsapp: optionalText,
   accent_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida."),
-  delivery_mode: z.enum(["monthly", "project"]),
+  delivery_mode: z.enum(["monthly", "project", "single"]),
+  contract_type: z.enum(["recurring", "project", "single"]),
+  start_date: z
+    .string()
+    .transform((v) => v || null)
+    .pipe(z.iso.date("Data de início inválida.").nullable()),
+  contract_value: z
+    .string()
+    .trim()
+    .transform((v) => (v ? Number(v.replace(",", ".")) : null))
+    .pipe(z.number("Valor inválido.").min(0, "Valor inválido.").max(9_999_999).nullable()),
+  payment_status: z.enum(["paid", "pending", "overdue"]),
+  relationship_status: z.enum(["lead", "active", "paused", "ended"]),
+  general_notes: z
+    .string()
+    .trim()
+    .max(5000)
+    .transform((v) => v || null),
   logo_path: optionalText,
   cover_path: optionalText,
 });

@@ -1,50 +1,66 @@
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { TaskList } from "@/components/task-list";
+import Link from "next/link";
+import { CalendarPlus } from "lucide-react";
 import { getClient } from "@/lib/data";
-import type { Task } from "@/lib/types";
-import { addTask, deleteTask, toggleTask } from "../actions";
+import { TaskPanel } from "@/components/task-panel";
+import { formatDate } from "@/lib/format";
+import { daysAgoIso } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { EVENT_KIND_LABEL, EVENT_KIND_STYLE, type CalendarEvent } from "@/lib/types";
 
-async function Deadlines({ params }: { params: Promise<{ id: string }> }) {
+// Agenda + tarefas do cliente no mesmo lugar.
+async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await getClient(id);
-  const { data } = await supabase
-    .from("tasks")
-    .select("id, client_id, title, due_at, priority, done")
+  const { data: events } = await supabase
+    .from("calendar_events")
+    .select("*")
     .eq("client_id", id)
-    .order("done")
-    .order("due_at", { nullsFirst: false })
-    .returns<Task[]>();
+    .gte("ends_at", daysAgoIso(7))
+    .order("starts_at")
+    .limit(30)
+    .returns<CalendarEvent[]>();
 
   return (
-    <section className="space-y-4 rounded-xl border bg-white p-4 sm:p-6">
-      <h2 className="text-lg font-semibold">Pendências e prazos</h2>
-
-      <form action={addTask.bind(null, id)} className="grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
-        <Input name="title" placeholder="Ex: Enviar corte final" required maxLength={200} />
-        <Input name="due_at" type="datetime-local" aria-label="Prazo" className="sm:w-52" />
-        <select name="priority" defaultValue="medium" aria-label="Prioridade" className="h-9 rounded-lg border bg-white px-2 text-sm">
-          <option value="low">Baixa</option>
-          <option value="medium">Média</option>
-          <option value="high">Alta</option>
-        </select>
-        <Button type="submit" variant="outline">Adicionar</Button>
-      </form>
-
-      <TaskList
-        tasks={data ?? []}
-        onToggle={(t) => toggleTask.bind(null, id, t.id, !t.done)}
-        onDelete={(t) => deleteTask.bind(null, id, t.id)}
-      />
-    </section>
+    <div className="space-y-6">
+      <section className="space-y-3 rounded-xl border bg-white p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Agenda do cliente</h2>
+          <div className="flex gap-2">
+            <Link href={`/app/agenda/evento?cliente=${id}`} className="flex items-center gap-1.5 rounded-lg bg-sunset px-3 py-1.5 text-sm font-medium text-white">
+              <CalendarPlus className="size-4" /> Agendar captação
+            </Link>
+            <Link href={`/app/agenda/evento?cliente=${id}&tipo=delivery`} className="rounded-lg border px-3 py-1.5 text-sm hover:bg-muted">
+              Data de entrega
+            </Link>
+          </div>
+        </div>
+        {!events?.length ? (
+          <p className="text-sm text-muted-foreground">Nenhum compromisso recente ou futuro.</p>
+        ) : (
+          <ul className="space-y-2">
+            {events.map((e) => (
+              <li key={e.id}>
+                <Link href={`/app/agenda/evento?id=${e.id}`} className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5 text-sm", EVENT_KIND_STYLE[e.kind])}>
+                  <span className="font-medium">{e.title}</span>
+                  <span className="text-xs">
+                    {EVENT_KIND_LABEL[e.kind]} · {formatDate(e.starts_at, !e.all_day)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <TaskPanel filter={{ client_id: id }} title="Tarefas e pendências" />
+    </div>
   );
 }
 
 export default function DeadlinesPage({ params }: PageProps<"/app/clientes/[id]/prazos">) {
   return (
     <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-muted" />}>
-      <Deadlines params={params} />
+      <Content params={params} />
     </Suspense>
   );
 }

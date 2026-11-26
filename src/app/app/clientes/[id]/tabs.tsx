@@ -8,8 +8,10 @@ const tabs = [
   { slug: "", label: "Visão geral" },
   { slug: "/checklist", label: "Checklist" },
   { slug: "/notas", label: "Anotações" },
-  { slug: "/prazos", label: "Pendências e prazos" },
-  { slug: "/entregas", label: "Entregas" },
+  { slug: "/prazos", label: "Agenda e tarefas" },
+  { slug: "/entregas", label: "Projetos e entregas" },
+  { slug: "/feedbacks", label: "Feedbacks" },
+  { slug: "/portal", label: "Portal do cliente" },
 ];
 
 export function ClientTabs({ id }: { id: string }) {
@@ -20,7 +22,7 @@ export function ClientTabs({ id }: { id: string }) {
     <nav className="flex gap-1 overflow-x-auto border-b">
       {tabs.map(({ slug, label }) => {
         const href = base + slug;
-        const active = pathname === href;
+        const active = slug ? pathname.startsWith(href) : pathname === href;
         return (
           <Link
             key={slug}

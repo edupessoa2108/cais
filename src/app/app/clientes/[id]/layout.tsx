@@ -32,6 +32,16 @@ async function Header({ params }: { params: Promise<{ id: string }> }) {
                 <Mail className="size-3.5" /> {client.email}
               </a>
             )}
+            {client.whatsapp && (
+              <a
+                href={`https://wa.me/${client.whatsapp.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 hover:text-foreground"
+              >
+                WhatsApp
+              </a>
+            )}
             {client.phone && (
               <a href={`tel:${client.phone}`} className="flex items-center gap-1.5 hover:text-foreground">
                 <Phone className="size-3.5" /> {client.phone}

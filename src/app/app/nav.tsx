@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, FolderOpen, Home, MessageSquare, Users } from "lucide-react";
+import { CalendarDays, FolderOpen, Home, ListTodo, MessageSquare, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -10,14 +10,16 @@ const items = [
   { href: "/app/clientes", label: "Clientes", icon: Users },
   { href: "/app/entregas", label: "Entregas", icon: FolderOpen },
   { href: "/app/agenda", label: "Agenda", icon: CalendarDays },
+  { href: "/app/tarefas", label: "Tarefas", icon: ListTodo },
   { href: "/app/feedbacks", label: "Feedbacks", icon: MessageSquare },
+  { href: "/app/configuracoes", label: "Configurações", icon: Settings },
 ];
 
-export function Nav() {
+export function Nav({ unread = 0 }: { unread?: number }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex gap-1 overflow-x-auto lg:flex-col">
+    <nav className="flex min-w-0 max-w-full gap-1 overflow-x-auto lg:flex-col">
       {items.map(({ href, label, icon: Icon }) => {
         const active = href === "/app" ? pathname === href : pathname.startsWith(href);
         return (
@@ -33,6 +35,9 @@ export function Nav() {
           >
             <Icon className="size-4" />
             {label}
+            {href === "/app/feedbacks" && unread > 0 && (
+              <span className="ml-auto rounded-full bg-sunset px-1.5 text-xs text-white">{unread > 99 ? "99+" : unread}</span>
+            )}
           </Link>
         );
       })}

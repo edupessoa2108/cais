@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { AlertTriangle, LogOut } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { createClient } from "@/lib/supabase/server";
+import { getGoogleConnection } from "@/lib/google/connection";
 import { signOut } from "@/app/login/actions";
 import { Nav } from "./nav";
 
@@ -24,13 +26,34 @@ async function UserBox() {
   );
 }
 
+async function NavWithBadge() {
+  const supabase = await createClient();
+  const { count } = await supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  return <Nav unread={count ?? 0} />;
+}
+
+// Aviso em todas as telas quando a integração com o Google para de funcionar.
+async function GoogleAlert() {
+  const conn = await getGoogleConnection();
+  if (!conn || conn.status === "connected") return null;
+  return (
+    <Link
+      href="/app/configuracoes"
+      className="mb-6 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+    >
+      <AlertTriangle className="size-4 shrink-0" />
+      A conexão com o Google está com problema. Clique para reconectar.
+    </Link>
+  );
+}
+
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <aside className="flex flex-col gap-4 bg-petroleo p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:gap-8 lg:p-6">
+      <aside className="flex min-w-0 flex-col gap-4 bg-petroleo p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:gap-8 lg:p-6">
         <Logo />
-        <Suspense fallback={<div className="h-9 lg:h-52" />}>
-          <Nav />
+        <Suspense fallback={<div className="h-9 lg:h-72" />}>
+          <NavWithBadge />
         </Suspense>
         <div className="flex items-center justify-between gap-2 lg:mt-auto lg:block lg:space-y-2">
           <Suspense>
@@ -38,7 +61,12 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
           </Suspense>
         </div>
       </aside>
-      <main className="flex-1 px-4 py-8 lg:px-12 lg:py-12">{children}</main>
+      <main className="flex-1 px-4 py-8 lg:px-12 lg:py-12">
+        <Suspense>
+          <GoogleAlert />
+        </Suspense>
+        {children}
+      </main>
     </div>
   );
 }

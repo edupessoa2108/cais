@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export async function createClient() {
+  // Dados de sessão são sempre da requisição; o SDK também usa Date.now(), que o Next
+  // só aceita depois de marcar a renderização como dinâmica.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(

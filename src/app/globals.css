@@ -134,3 +134,31 @@
     @apply font-heading tracking-tight;
   }
 }
+/* ---------- Portal do cliente (identidade própria, separada do painel) ---------- */
+@theme inline {
+  --font-portal: var(--font-portal-ui);
+  --font-editorial: var(--font-portal-serif);
+  --color-mesa: #eceef1;
+  --color-grafite: #22252a;
+  --color-nevoa: #868c96;
+}
+
+.portal {
+  font-family: var(--font-portal-ui), system-ui, sans-serif;
+  background: #eceef1;
+  color: #22252a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
