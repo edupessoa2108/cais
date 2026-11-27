@@ -4,10 +4,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+// Volta para o mesmo endereço em que a pessoa está (produção ou localhost).
+// O Supabase só aceita retornos cadastrados em Authentication > URL Configuration.
 async function siteUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
   const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (host) return `${h.get("x-forwarded-proto") ?? "https"}://${host}`;
+  return process.env.NEXT_PUBLIC_SITE_URL ?? "";
 }
 
 export async function signInWithGoogle() {
