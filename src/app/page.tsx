@@ -71,7 +71,7 @@ export default function Home() {
               arquivos continuam no seu Google Drive.
             </p>
             <div className="flex flex-wrap items-center gap-4">
-              <Link href="/login" className="rounded-xl bg-sunset px-6 py-3.5 font-medium text-white transition hover:bg-sunset/90">
+              <Link href="/cadastro" className="rounded-xl bg-sunset px-6 py-3.5 font-medium text-white transition hover:bg-sunset/90">
                 Criar conta e testar
               </Link>
               <span className="text-sm text-white/60">14 dias grátis nos planos pagos, sem cartão.</span>
@@ -162,7 +162,7 @@ export default function Home() {
                   ))}
                 </ul>
                 <Link
-                  href="/login"
+                  href="/cadastro"
                   className={`mt-8 rounded-xl px-5 py-3 text-center font-medium transition ${
                     p.featured ? "bg-sunset text-white hover:bg-sunset/90" : "bg-white/10 hover:bg-white/20"
                   }`}
@@ -194,7 +194,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">
         <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-sunset p-8 text-white sm:flex-row sm:items-center sm:p-12">
           <p className="max-w-xl font-heading text-2xl font-semibold leading-snug sm:text-3xl">Sua próxima entrega pode chegar no portal.</p>
-          <Link href="/login" className="shrink-0 rounded-xl bg-white px-6 py-3.5 font-medium text-petroleo hover:bg-white/90">
+          <Link href="/cadastro" className="shrink-0 rounded-xl bg-white px-6 py-3.5 font-medium text-petroleo hover:bg-white/90">
             Criar conta e testar
           </Link>
         </div>
