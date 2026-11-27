@@ -59,14 +59,14 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
     options: { data: { full_name: parsed.data.name }, emailRedirectTo: `${await siteUrl()}/auth/callback` },
   });
   if (error) {
+    if (error.code === "user_already_exists") return { ok: false, message: "Já existe uma conta com esse e-mail. Entre ou use “Esqueci minha senha”." };
     if (error.code === "weak_password") return { ok: false, message: "Escolha uma senha mais forte (misture letras e números)." };
     if (error.status === 429) return { ok: false, message: "Muitas tentativas. Aguarde alguns minutos." };
     return { ok: false, message: "Não foi possível criar a conta. Tente de novo." };
   }
-  // Com confirmação de e-mail ativa não há sessão ainda; sem ela, entra direto.
+  // Sem confirmação de e-mail o Supabase já devolve a sessão: entra direto no painel.
   if (data.session) redirect("/app");
-  // A mesma resposta para e-mail novo ou já cadastrado: não revela quem tem conta.
-  return { ok: true, message: "Conta criada. Enviamos um link de confirmação para o seu e-mail." };
+  return { ok: false, message: "Conta criada, mas não foi possível entrar automaticamente. Use a tela Entrar." };
 }
 
 export async function requestPasswordReset(_prev: AuthState, formData: FormData): Promise<AuthState> {
