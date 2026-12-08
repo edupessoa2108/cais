@@ -84,12 +84,18 @@ async function GoogleCard() {
           </div>
         </div>
       ) : (
-        <a
-          href="/api/google/connect"
-          className="inline-flex rounded-xl bg-sunset px-4 py-2.5 text-sm font-medium text-white hover:bg-sunset/90"
-        >
-          Conectar conta Google
-        </a>
+        <div className="space-y-3">
+          <a
+            href="/api/google/connect"
+            className="inline-flex rounded-xl bg-sunset px-4 py-2.5 text-sm font-medium text-white hover:bg-sunset/90"
+          >
+            Conectar conta Google
+          </a>
+          <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
+            Se o Google mostrar &ldquo;O Google não verificou este app&rdquo;, clique em <strong>Avançado</strong> e depois em{" "}
+            <strong>Acessar cais</strong>. Nossa verificação está em análise pelo Google. Marque as caixas do Drive e da Agenda na tela seguinte.
+          </p>
+        </div>
       )}
     </section>
   );
