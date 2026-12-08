@@ -202,6 +202,10 @@ export default function Home() {
 
       <footer className="border-t border-petroleo/10 py-8 text-center text-sm text-petroleo/60">
         <Logo className="text-lg text-petroleo" /> · Feito para profissionais do audiovisual
+        <nav className="mt-3 flex justify-center gap-5">
+          <Link href="/privacidade" className="hover:text-petroleo">Política de Privacidade</Link>
+          <Link href="/termos" className="hover:text-petroleo">Termos de Uso</Link>
+        </nav>
       </footer>
     </div>
   );
