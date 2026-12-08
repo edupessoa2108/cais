@@ -7,5 +7,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Só rotas que dependem de sessão; o portal público (/p) fica de fora.
-  matcher: ["/app/:path*", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/auth/:path*"],
+  matcher: ["/app/:path*", "/assinar/:path*", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/auth/:path*"],
 };

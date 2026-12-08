@@ -5,6 +5,8 @@ import { AlertTriangle, LogOut } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { createClient } from "@/lib/supabase/server";
 import { getGoogleConnection } from "@/lib/google/connection";
+import { hasAccess } from "@/lib/billing/plans";
+import { getMySubscription } from "@/lib/billing/subscription";
 import { signOut } from "@/app/login/actions";
 import { Nav } from "./nav";
 
@@ -47,6 +49,14 @@ async function GoogleAlert() {
   );
 }
 
+// Sem assinatura válida (teste, ativa ou período pago), o painel manda para /assinar.
+async function SubscriptionGate({ children }: { children: React.ReactNode }) {
+  const { userId, sub } = await getMySubscription();
+  if (!userId) redirect("/login");
+  if (!hasAccess(sub)) redirect("/assinar");
+  return children;
+}
+
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
@@ -65,7 +75,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
         <Suspense>
           <GoogleAlert />
         </Suspense>
-        {children}
+        <Suspense fallback={<p className="text-muted-foreground">Carregando...</p>}>
+          <SubscriptionGate>{children}</SubscriptionGate>
+        </Suspense>
       </main>
     </div>
   );

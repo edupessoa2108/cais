@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Download, FolderLock, MessageSquareText, Play } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { PLANS as BILLING_PLANS, TRIAL_DAYS, formatPrice } from "@/lib/billing/plans";
 
 export const metadata: Metadata = {
   title: "cais. · Entregue vídeos e fotos num portal com a cara do seu cliente",
@@ -9,30 +10,7 @@ export const metadata: Metadata = {
     "Clientes, agenda, tarefas e entregas num só lugar. Seus arquivos continuam no seu Google Drive; o cliente assiste, aprova e baixa num portal privado.",
 };
 
-const PLANS = [
-  {
-    name: "Grátis",
-    price: "R$ 0",
-    note: "para sempre",
-    pitch: "Para conhecer com seus primeiros clientes.",
-    items: ["2 clientes", "Portal Social, Álbum e Entregas", "Google Drive e Agenda", "Feedback e aprovação"],
-  },
-  {
-    name: "Profissional",
-    price: "R$ 59",
-    note: "por mês",
-    pitch: "Para quem vive de audiovisual e atende uma carteira fixa.",
-    items: ["Até 20 clientes", "Tudo do Grátis", "Portais com senha", "Downloads em ZIP e versões"],
-    featured: true,
-  },
-  {
-    name: "Estúdio",
-    price: "R$ 129",
-    note: "por mês",
-    pitch: "Para produtoras e agências com muitos clientes.",
-    items: ["Clientes ilimitados", "Tudo do Profissional", "Equipe com vários acessos (em breve)", "Suporte prioritário"],
-  },
-];
+const PLANS = (["profissional", "estudio"] as const).map((id) => ({ ...BILLING_PLANS[id], featured: id === "profissional" }));
 
 const FLOW = [
   ["Agende", "A captação entra na sua Google Agenda, com cliente e projeto já ligados."],
@@ -74,7 +52,7 @@ export default function Home() {
               <Link href="/cadastro" className="rounded-xl bg-sunset px-6 py-3.5 font-medium text-white transition hover:bg-sunset/90">
                 Criar conta e testar
               </Link>
-              <span className="text-sm text-white/60">14 dias grátis nos planos pagos, sem cartão.</span>
+              <span className="text-sm text-white/60">{TRIAL_DAYS} dias grátis para testar tudo.</span>
             </div>
           </div>
           <PortalPreview />
@@ -144,14 +122,14 @@ export default function Home() {
       <section id="planos" className="scroll-mt-6 bg-petroleo text-white">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-24">
           <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Planos simples.</h2>
-          <p className="mt-3 text-white/70">14 dias grátis nos planos pagos, sem cartão. Cancele quando quiser.</p>
-          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+          <p className="mt-3 text-white/70">{TRIAL_DAYS} dias grátis para testar tudo. Sem fidelidade, cancele quando quiser.</p>
+          <div className="mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
             {PLANS.map((p) => (
               <div key={p.name} className={`flex flex-col rounded-2xl p-7 ${p.featured ? "bg-white text-petroleo" : "border border-white/15"}`}>
                 <p className="font-heading text-lg font-semibold">{p.name}</p>
                 <p className="mt-4">
-                  <span className="font-heading text-5xl font-semibold tracking-tight">{p.price}</span>{" "}
-                  <span className={p.featured ? "text-petroleo/60" : "text-white/60"}>{p.note}</span>
+                  <span className="font-heading text-5xl font-semibold tracking-tight">{formatPrice(p.price)}</span>{" "}
+                  <span className={p.featured ? "text-petroleo/60" : "text-white/60"}>por mês</span>
                 </p>
                 <p className={`mt-3 text-sm ${p.featured ? "text-petroleo/70" : "text-white/70"}`}>{p.pitch}</p>
                 <ul className="mt-6 flex-1 space-y-2.5 text-sm">
@@ -167,7 +145,7 @@ export default function Home() {
                     p.featured ? "bg-sunset text-white hover:bg-sunset/90" : "bg-white/10 hover:bg-white/20"
                   }`}
                 >
-                  {p.price === "R$ 0" ? "Criar conta grátis" : "Testar 14 dias grátis"}
+                  Testar {TRIAL_DAYS} dias grátis
                 </Link>
               </div>
             ))}

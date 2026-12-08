@@ -32,7 +32,7 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   let redirectTo: string | null = null;
-  if (!isLoggedIn && pathname.startsWith("/app")) redirectTo = "/login";
+  if (!isLoggedIn && (pathname.startsWith("/app") || pathname.startsWith("/assinar"))) redirectTo = "/login";
   if (isLoggedIn && ["/login", "/cadastro", "/esqueci-senha"].includes(pathname)) redirectTo = "/app";
 
   if (!redirectTo) return response;

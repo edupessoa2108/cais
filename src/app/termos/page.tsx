@@ -36,8 +36,9 @@ export default function Termos() {
       <section>
         <h2>3. Planos e pagamento</h2>
         <ul>
-          <li>O plano Grátis é gratuito, com os limites informados na página de planos.</li>
-          <li>Os planos pagos são mensais, sem fidelidade, e podem ser cancelados a qualquer momento. O acesso segue até o fim do período pago.</li>
+          <li>Toda conta nova tem um período de teste grátis de 4 dias. A assinatura é feita no início do teste e a primeira mensalidade vence ao final dele.</li>
+          <li>Os planos são mensais, cobrados pelo Asaas (cartão de crédito ou Pix), sem fidelidade, e podem ser cancelados a qualquer momento em Configurações. O acesso segue até o fim do período pago.</li>
+          <li>Se a mensalidade não for paga, o acesso ao painel é suspenso até a regularização. Seus arquivos continuam no seu Google Drive.</li>
           <li>Os valores podem mudar com aviso prévio de 30 dias.</li>
         </ul>
       </section>

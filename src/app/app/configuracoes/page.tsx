@@ -2,7 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import { getGoogleConnection } from "@/lib/google/connection";
+import { pendingPayment } from "@/lib/billing/asaas";
+import { PLANS, STATUS_LABEL, formatPrice, type PlanId } from "@/lib/billing/plans";
+import { getMySubscription } from "@/lib/billing/subscription";
+import { formatDate } from "@/lib/format";
 import { disconnectGoogle } from "./actions";
+import { cancelSubscription, changePlan } from "./billing-actions";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -18,9 +23,16 @@ const MESSAGES: Record<string, { ok: boolean; text: string }> = {
   erro: { ok: false, text: "Não foi possível concluir a conexão com o Google. Tente de novo." },
 };
 
+const BILLING_MESSAGES: Record<string, { ok: boolean; text: string }> = {
+  cancelada: { ok: true, text: "Assinatura cancelada. Seu acesso continua até o fim do período já pago." },
+  plano: { ok: true, text: "Plano alterado. O novo valor vale a partir da próxima mensalidade." },
+  erro: { ok: false, text: "Não foi possível alterar a assinatura agora. Tente de novo ou fale com o suporte." },
+};
+
 async function Flash({ searchParams }: { searchParams: PageProps<"/app/configuracoes">["searchParams"] }) {
-  const { google } = await searchParams;
-  const msg = typeof google === "string" ? MESSAGES[google] : undefined;
+  const { google, assinatura } = await searchParams;
+  const msg =
+    typeof google === "string" ? MESSAGES[google] : typeof assinatura === "string" ? BILLING_MESSAGES[assinatura] : undefined;
   if (!msg) return null;
   return (
     <p
@@ -28,6 +40,68 @@ async function Flash({ searchParams }: { searchParams: PageProps<"/app/configura
     >
       {msg.text}
     </p>
+  );
+}
+
+async function BillingCard() {
+  const { sub } = await getMySubscription();
+  if (!sub) return null;
+  const plan = PLANS[sub.plan];
+  const comp = sub.billing_type === "COMP";
+  let pay: Awaited<ReturnType<typeof pendingPayment>> = null;
+  if (sub.asaas_subscription_id && sub.billing_type === "PIX" && sub.status !== "canceled") {
+    pay = await pendingPayment(sub.asaas_subscription_id).catch(() => null);
+  }
+  const other = (Object.keys(PLANS) as PlanId[]).find((p) => p !== sub.plan)!;
+
+  return (
+    <section className="space-y-4 rounded-xl border bg-white p-6">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="font-heading text-lg font-semibold">Assinatura</h2>
+          <p className="text-sm text-muted-foreground">
+            Plano {plan.name}
+            {comp ? " · cortesia" : ` · ${formatPrice(plan.price)}/mês · ${sub.billing_type === "PIX" ? "Pix" : "Cartão"}`}
+          </p>
+        </div>
+        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{STATUS_LABEL[sub.status]}</span>
+      </div>
+
+      {sub.status === "trialing" && sub.trial_ends_at && (
+        <p className="text-sm">Teste grátis até {formatDate(sub.trial_ends_at)}. A primeira mensalidade vence nessa data.</p>
+      )}
+      {sub.status === "canceled" && sub.paid_until && <p className="text-sm">Acesso liberado até {formatDate(sub.paid_until)}.</p>}
+
+      {pay && (
+        <a
+          href={pay.invoiceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="flex items-center justify-between gap-3 rounded-xl border border-sunset/40 bg-sunset/10 p-4 text-sm"
+        >
+          <span>
+            Mensalidade de {formatPrice(pay.value)} {pay.status === "OVERDUE" ? "vencida" : "vence"} em {formatDate(`${pay.dueDate}T12:00:00-03:00`)}
+          </span>
+          <span className="inline-flex items-center gap-1 font-medium text-sunset">
+            Pagar com Pix <ExternalLink className="size-4" />
+          </span>
+        </a>
+      )}
+
+      {!comp && sub.asaas_subscription_id && sub.status !== "canceled" && (
+        <div className="flex flex-wrap gap-2 pt-2">
+          <form action={changePlan}>
+            <input type="hidden" name="plan" value={other} />
+            <button className="rounded-xl border px-4 py-2.5 text-sm font-medium hover:bg-muted">
+              Mudar para {PLANS[other].name} ({formatPrice(PLANS[other].price)}/mês)
+            </button>
+          </form>
+          <form action={cancelSubscription}>
+            <button className="rounded-xl px-4 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10">Cancelar assinatura</button>
+          </form>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -107,6 +181,9 @@ export default function SettingsPage(props: PageProps<"/app/configuracoes">) {
       <h1 className="text-3xl font-semibold">Configurações</h1>
       <Suspense>
         <Flash searchParams={props.searchParams} />
+      </Suspense>
+      <Suspense fallback={<p className="text-muted-foreground">Carregando...</p>}>
+        <BillingCard />
       </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">Carregando...</p>}>
         <GoogleCard />

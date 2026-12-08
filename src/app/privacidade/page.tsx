@@ -22,6 +22,7 @@ export default function Privacidade() {
         <h2>1. Dados que coletamos</h2>
         <ul>
           <li>Dados da conta: nome, e-mail e senha (armazenada de forma criptografada).</li>
+          <li>Dados de cobrança: nome ou razão social, CPF/CNPJ e situação da assinatura.</li>
           <li>Dados que você cadastra: clientes, contatos, projetos, tarefas, prazos, anotações e comentários.</li>
           <li>Dados de uso técnico: registros de acesso e erros, usados para segurança e para manter o serviço funcionando.</li>
           <li>Dados do Google, somente se você conectar sua conta Google (detalhes na seção 2).</li>
@@ -65,8 +66,9 @@ export default function Privacidade() {
         <ul>
           <li>Seus clientes: veem apenas as entregas que você publica no portal deles.</li>
           <li>
-            Fornecedores que operam o serviço em nosso nome: hospedagem (Vercel), banco de dados e autenticação (Supabase) e envio de e-mails
-            (Resend). Eles só processam dados para prestar o serviço.
+            Fornecedores que operam o serviço em nosso nome: hospedagem (Vercel), banco de dados e autenticação (Supabase), envio de e-mails
+            (Resend) e cobrança da assinatura (Asaas, que recebe nome, CPF/CNPJ, e-mail e os dados de pagamento; os dados do cartão são digitados
+            direto na página do Asaas e nunca passam pela cais). Eles só processam dados para prestar o serviço.
           </li>
           <li>Autoridades, quando houver obrigação legal.</li>
         </ul>

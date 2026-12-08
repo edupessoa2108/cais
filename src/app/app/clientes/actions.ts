@@ -67,7 +67,8 @@ export async function createClientAction(_: FormState, formData: FormData): Prom
     .insert(result.data)
     .select("id")
     .single();
-  if (error) return { error: "Não foi possível salvar o cliente." };
+  // P0001 = limite do plano (trigger clients_plan_limit): a mensagem do banco já explica.
+  if (error) return { error: error.code === "P0001" ? error.message : "Não foi possível salvar o cliente." };
 
   revalidatePath("/app/clientes");
   redirect(`/app/clientes/${data.id}`);
