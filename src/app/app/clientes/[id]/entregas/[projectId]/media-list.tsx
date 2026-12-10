@@ -32,6 +32,7 @@ import {
   type StoryGroup,
 } from "@/lib/types";
 import { FORMAT_LABEL } from "@/lib/classify";
+import { kindIndex } from "@/lib/portal-labels";
 import { PresentationEditor } from "./presentation-editor";
 import {
   createChapters,
@@ -429,7 +430,10 @@ export function MediaList({ files, clientId, projectId, feedbacks, versions, gro
         <Row
           key={f.id}
           file={f}
-          index={i}
+          index={kindIndex(
+            list.map((x) => ({ kind: x.mime_type.split("/")[0] })),
+            i,
+          )}
           clientId={clientId}
           projectId={projectId}
           history={feedbacks.filter((h) => h.file_id === f.id)}

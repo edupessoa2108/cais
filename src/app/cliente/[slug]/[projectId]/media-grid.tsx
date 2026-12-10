@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { MediaCategory, ReviewStatus } from "@/lib/types";
 import type { Section, SocialItem } from "@/lib/portal-media";
+import { kindIndex } from "@/lib/portal-labels";
 import type { FeedbackState } from "../actions";
 import { ChapterBlock, ChapterNav } from "../chapters";
 import { MediaCard } from "../media-card";
@@ -54,7 +55,7 @@ export function MediaGrid({ items, sections, accent }: { items: PortalMedia[]; s
       {visible.map((g, gi) => (
         <ChapterBlock key={g.id} section={g} index={gi} accent={accent}>
           {g.list.map((item, n) => (
-            <MediaCard key={item.id} item={item.media} index={n} accent={accent} onOpen={setOpen} solo={g.list.length === 1}>
+            <MediaCard key={item.id} item={item.media} index={kindIndex(g.list.map((l) => l.media), n)} accent={accent} onOpen={setOpen} solo={g.list.length === 1}>
               <FeedbackPanel
                 action={item.feedback}
                 status={item.status}

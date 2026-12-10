@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Section, SocialItem } from "@/lib/portal-media";
+import { kindIndex } from "@/lib/portal-labels";
 import { Lightbox } from "./ui";
 import { MediaCard } from "./media-card";
 
@@ -72,7 +73,7 @@ export function ChapterView({ sections, accent }: { sections: Section[]; accent:
       {sections.map((s, i) => (
         <ChapterBlock key={s.id} section={s} index={i} accent={accent}>
           {s.items.map((item, n) => (
-            <MediaCard key={item.id} item={item} index={n} accent={accent} onOpen={setPhoto} solo={s.items.length === 1} />
+            <MediaCard key={item.id} item={item} index={kindIndex(s.items, n)} accent={accent} onOpen={setPhoto} solo={s.items.length === 1} />
           ))}
         </ChapterBlock>
       ))}
