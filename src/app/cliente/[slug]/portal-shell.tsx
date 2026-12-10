@@ -12,7 +12,7 @@ export function PortalShell({ client, children, hero = "compact" }: { client: Po
     <div className="min-h-screen bg-mesa">
       <header className="relative">
         <div className={hero === "full" ? "relative h-[62vh] min-h-80" : "relative h-40 sm:h-56"} style={{ backgroundColor: client.accent_color }}>
-          {cover && <Image src={cover} alt="" fill priority sizes="100vw" className="object-cover" />}
+          {cover && <Image unoptimized src={cover} alt="" fill priority sizes="100vw" className="object-cover" />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
           {hero === "full" && (
             <div className="absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-5 pb-16 text-white sm:pb-20">
@@ -27,7 +27,7 @@ export function PortalShell({ client, children, hero = "compact" }: { client: Po
             style={{ backgroundColor: logo ? undefined : client.accent_color }}
             aria-label={`Início de ${client.name}`}
           >
-            {logo && <Image src={logo} alt={client.name} fill sizes="96px" className="object-cover" />}
+            {logo && <Image unoptimized src={logo} alt={client.name} fill sizes="96px" className="object-cover" />}
           </Link>
           {hero !== "full" && <h1 className="min-w-0 truncate pb-1 font-editorial text-3xl sm:text-4xl">{title}</h1>}
         </div>

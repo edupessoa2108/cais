@@ -4,25 +4,31 @@ import Link from "next/link";
 import { Mail, Pencil, Phone } from "lucide-react";
 import { brandingUrl } from "@/lib/format";
 import { getClient } from "@/lib/data";
+import { after } from "next/server";
+import { migrateClientBranding } from "@/lib/google/images";
 import { ClientTabs } from "./tabs";
 
 async function Header({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { client } = await getClient(id);
+  // Imagens ainda no armazenamento antigo da cais: move para o Drive em segundo plano.
+  if ([client.logo_path, client.cover_path].some((p) => p && !p.startsWith("drive:"))) {
+    after(() => migrateClientBranding(id).catch((e) => console.error("[branding migrate]", e instanceof Error ? e.message : e)));
+  }
   const cover = brandingUrl(client.cover_path);
   const logo = brandingUrl(client.logo_path);
 
   return (
     <header className="overflow-hidden rounded-xl border bg-white">
       <div className="relative h-36 sm:h-48" style={{ backgroundColor: client.accent_color }}>
-        {cover && <Image src={cover} alt="" fill priority sizes="1024px" className="object-cover" />}
+        {cover && <Image unoptimized src={cover} alt="" fill priority sizes="1024px" className="object-cover" />}
       </div>
       <div className="flex flex-wrap items-end gap-4 px-4 pb-4 sm:px-6">
         <div
           className="relative -mt-10 size-20 shrink-0 overflow-hidden rounded-xl border-4 border-white bg-white"
           style={{ backgroundColor: logo ? undefined : client.accent_color }}
         >
-          {logo && <Image src={logo} alt="" fill sizes="80px" className="object-cover" />}
+          {logo && <Image unoptimized src={logo} alt="" fill sizes="80px" className="object-cover" />}
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <h1 className="truncate text-2xl font-semibold">{client.name}</h1>

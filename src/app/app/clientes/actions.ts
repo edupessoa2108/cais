@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { DRIVE_REF } from "@/lib/google/images";
 
 export type FormState = { error: string } | null;
 
@@ -46,14 +47,14 @@ async function parse(formData: FormData) {
   const parsed = clientSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message } as const;
 
-  // Garante que os caminhos de imagem são da pasta do próprio usuário.
+  // Imagem nova é uma referência do Drive ("drive:<id>"); caminhos antigos só da pasta do próprio usuário.
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const uid = data?.claims?.sub;
   if (!uid) return { ok: false, error: "Sessão expirada. Entre novamente." } as const;
   for (const key of ["logo_path", "cover_path"] as const) {
     const path = parsed.data[key];
-    if (path && !path.startsWith(`${uid}/`)) return { ok: false, error: "Imagem inválida." } as const;
+    if (path && !DRIVE_REF.test(path) && !path.startsWith(`${uid}/`)) return { ok: false, error: "Imagem inválida." } as const;
   }
   return { ok: true, data: parsed.data, supabase } as const;
 }

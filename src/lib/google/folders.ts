@@ -12,12 +12,8 @@ export function monthLabel(periodMonth: string) {
 
 // Estrutura: CLIENTES / <Cliente> / (Entregas Mensais/<Mês Ano> | Projetos/<Título> | <Título>)
 // Cada nível é criado só quando falta e o id fica salvo no banco.
-export async function ensureProjectFolder(
-  supabase: SupabaseClient,
-  token: string,
-  ownerId: string,
-  project: Pick<Project, "id" | "client_id" | "kind" | "title" | "period_month" | "drive_folder_id">,
-) {
+/** Pasta raiz "CLIENTES" do profissional no Drive (criada quando falta). */
+export async function ensureRootFolder(token: string, ownerId: string) {
   const admin = createAdminClient();
   const { data: conn } = await admin
     .from("google_connections")
@@ -28,6 +24,16 @@ export async function ensureProjectFolder(
   if (rootId !== conn?.root_folder_id) {
     await admin.from("google_connections").update({ root_folder_id: rootId }).eq("owner_id", ownerId);
   }
+  return rootId;
+}
+
+export async function ensureProjectFolder(
+  supabase: SupabaseClient,
+  token: string,
+  ownerId: string,
+  project: Pick<Project, "id" | "client_id" | "kind" | "title" | "period_month" | "drive_folder_id">,
+) {
+  const rootId = await ensureRootFolder(token, ownerId);
 
   const { data: client, error } = await supabase
     .from("clients")
@@ -61,7 +67,7 @@ export async function ensureProjectFolder(
 }
 
 // Busca uma subpasta pelo nome (só enxerga as criadas pelo app) e cria se não houver.
-async function findOrCreateChild(token: string, parentId: string, name: string) {
+export async function findOrCreateChild(token: string, parentId: string, name: string) {
   const q = `'${parentId}' in parents and name = '${name.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
   const res = await fetch(
     `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id)&pageSize=1`,

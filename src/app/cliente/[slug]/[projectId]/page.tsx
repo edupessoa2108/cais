@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { connection } from "next/server";
-import { ArrowLeft, CalendarDays, Eye, FolderDown, Layers } from "lucide-react";
+import { after, connection } from "next/server";
+import { ArrowLeft, CalendarDays, Eye, Layers } from "lucide-react";
 import { formatDate } from "@/lib/format";
-import { isPreview, mediaUrl, zipUrl } from "@/lib/portal";
+import { isPreview, mediaUrl } from "@/lib/portal";
+import { syncProjectSharing } from "@/lib/google/share";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalChapters, getPortalClient, getPortalHistory, getPortalProjects, getPortalStoryGroups, hasPortalAccess } from "@/lib/portal-data";
 import { buildSections, buildSocial } from "@/lib/portal-media";
 import { submitFeedback } from "../actions";
@@ -62,7 +64,10 @@ async function Content({ params, searchParams }: PageProps<"/cliente/[slug]/[pro
     feedback: submitFeedback.bind(null, slug, f.id),
   }));
   const gridSections: GridSection[] | null = sections?.map(({ items: list, ...s }) => ({ ...s, ids: list.map((i) => i.id) })) ?? null;
-  const zippable = !preview && items.some((i) => ["photo", "cover", "story"].includes(i.category));
+  // Entrega publicada antes do modelo "direto do Google": cria os links do Drive em segundo plano.
+  if (!preview && project.files.some((f) => !f.shared)) {
+    after(() => syncProjectSharing(createAdminClient(), project.id).catch((e) => console.error("[portal share]", e instanceof Error ? e.message : e)));
+  }
   const videos = items.filter((i) => i.media.kind === "video").length;
   const photos = items.filter((i) => i.media.kind === "image").length;
 
@@ -104,11 +109,6 @@ async function Content({ params, searchParams }: PageProps<"/cliente/[slug]/[pro
             <span>
               {[videos && `${videos} ${videos === 1 ? "vídeo" : "vídeos"}`, photos && `${photos} ${photos === 1 ? "foto" : "fotos"}`].filter(Boolean).join(" · ")}
             </span>
-            {zippable && (
-              <a href={zipUrl(project.id)} className="flex items-center gap-2 rounded-full border border-grafite/15 bg-white px-4 py-2 font-medium text-grafite hover:bg-mesa">
-                <FolderDown className="size-4" /> Baixar fotos, capas e stories (ZIP)
-              </a>
-            )}
           </div>
         </header>
 

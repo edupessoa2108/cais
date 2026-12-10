@@ -73,6 +73,8 @@ export type MediaFile = {
   title: string | null;
   caption: string | null;
   cover_path: string | null;
+  cover_drive_id: string | null;
+  share_permission_id: string | null;
   featured: boolean;
   story_group_id: string | null;
   chapter_id: string | null;

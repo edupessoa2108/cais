@@ -63,7 +63,7 @@ export function PresentationEditor({ file, clientId, projectId, groups }: { file
           <Star className={`size-3.5 ${file.featured ? "fill-amber-500 text-amber-500" : ""}`} /> {file.featured ? "Em destaque" : "Destacar"}
         </button>
         <button type="button" onClick={() => coverInput.current?.click()} className="flex items-center gap-1 rounded-lg border px-2 py-1">
-          <ImageUp className="size-3.5" /> {file.cover_path ? "Trocar capa" : "Escolher capa"}
+          <ImageUp className="size-3.5" /> {file.cover_drive_id ? "Trocar capa" : "Escolher capa"}
         </button>
         <input
           ref={coverInput}

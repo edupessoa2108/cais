@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
+import { driveThumb, syncProjectSharing } from "@/lib/google/share";
+import { migrateClientBranding } from "@/lib/google/images";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { CalendarDays, Images } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { thumbUrl } from "@/lib/portal";
@@ -28,6 +31,10 @@ const SECTIONS: { kind: PortalProject["kind"]; title: string }[] = [
 const projectCover = (p: PortalProject) =>
   p.files.find((f) => f.featured) ?? p.files.find((f) => f.category === "cover") ?? p.files.find((f) => f.mime_type.startsWith("image/")) ?? p.files[0];
 
+// Miniatura direto do Google quando o arquivo já tem link; senão, o link assinado da cais.
+const coverUrl = (f: PortalProject["files"][number]) =>
+  f.shared ? driveThumb(f.cover_drive_id ?? f.drive_file_id) : `${thumbUrl(f.id)}&v=${f.version}`;
+
 function ProjectCard({ slug, project, accent }: { slug: string; project: PortalProject; accent: string }) {
   const coverFile = projectCover(project);
   return (
@@ -35,7 +42,7 @@ function ProjectCard({ slug, project, accent }: { slug: string; project: PortalP
       <div className="relative aspect-video bg-[#dfe2e6]" style={{ backgroundColor: coverFile ? undefined : `${accent}22` }}>
         {coverFile ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL assinada e temporária
-          <img src={`${thumbUrl(coverFile.id)}&v=${coverFile.version}`} alt="" loading="lazy" className="size-full object-cover" />
+          <img src={coverUrl(coverFile)} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
           <Images className="absolute inset-0 m-auto size-8 text-nevoa" />
         )}
@@ -69,7 +76,17 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
     );
   }
 
+  if ([client.logo_path, client.cover_path].some((p) => p && !p.startsWith("drive:"))) {
+    after(() => migrateClientBranding(client.id).catch((e) => console.error("[branding migrate]", e instanceof Error ? e.message : e)));
+  }
   const projects = await getPortalProjects(client.id);
+  // Entregas publicadas antes do modelo "direto do Google": cria os links do Drive em segundo plano.
+  const unshared = projects.filter((p) => p.files.some((f) => !f.shared)).map((p) => p.id);
+  if (unshared.length) {
+    after(async () => {
+      for (const id of unshared) await syncProjectSharing(createAdminClient(), id).catch((e) => console.error("[portal share]", e instanceof Error ? e.message : e));
+    });
+  }
   const welcome = client.portal_welcome ?? "Seus conteúdos, organizados para assistir, rever e baixar quando quiser.";
   const template = client.portal_template;
   const empty = <p className="rounded-[22px] bg-white p-10 text-center text-nevoa">Os conteúdos aparecem aqui assim que forem publicados.</p>;
@@ -117,7 +134,7 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
               show={{ feed: client.portal_show_feed, stories: client.portal_show_stories, reels: client.portal_show_reels }}
               projects={projects.map((p) => {
                 const c = projectCover(p);
-                return { id: p.id, title: p.title, count: p.files.length, date: p.delivery_date ? `${p.delivery_date}T12:00:00Z` : null, cover: c ? `${thumbUrl(c.id)}&v=${c.version}` : null };
+                return { id: p.id, title: p.title, count: p.files.length, date: p.delivery_date ? `${p.delivery_date}T12:00:00Z` : null, cover: c ? coverUrl(c) : null };
               })}
             />
           ) : (

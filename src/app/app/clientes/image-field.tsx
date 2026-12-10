@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { brandingUrl } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 type Props = {
   name: "logo_path" | "cover_path";
@@ -17,30 +16,31 @@ type Props = {
   className?: string;
 };
 
-// Envia a imagem direto do navegador para o Supabase Storage e guarda só o caminho no formulário.
+// A imagem vai para o Google Drive do profissional (pasta "Identidade visual"); o formulário guarda só a referência.
 export function ImageField({ name, label, defaultPath, className }: Props) {
   const [path, setPath] = useState(defaultPath ?? "");
   const [uploading, setUploading] = useState(false);
   const url = brandingUrl(path || null);
 
   async function onFile(file: File) {
-    if (!TYPES.includes(file.type)) return toast.error("Use PNG, JPG, WEBP ou SVG.");
+    if (!TYPES.includes(file.type)) return toast.error("Use PNG, JPG ou WEBP.");
     if (file.size > MAX_BYTES) return toast.error("A imagem deve ter até 5 MB.");
 
     setUploading(true);
-    const supabase = createClient();
-    const { data: auth } = await supabase.auth.getClaims();
-    const uid = auth?.claims?.sub;
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "png";
-    const newPath = `${uid}/${crypto.randomUUID()}.${ext}`;
-
-    const { error } = await supabase.storage.from("branding").upload(newPath, file, {
-      contentType: file.type,
-      cacheControl: "31536000",
-    });
-    setUploading(false);
-    if (error || !uid) return toast.error("Falha no envio da imagem.");
-    setPath(newPath);
+    try {
+      const res = await fetch(`/api/branding?kind=${name === "logo_path" ? "logo" : "capa"}`, {
+        method: "POST",
+        headers: { "content-type": file.type },
+        body: file,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "Falha no envio da imagem.");
+      setPath(json.path);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha no envio da imagem. Verifique a conexão com o Google em Configurações.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (

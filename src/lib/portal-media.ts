@@ -1,4 +1,5 @@
 import { mediaUrl, thumbUrl } from "@/lib/portal";
+import { driveDownload, drivePreview, driveThumb } from "@/lib/google/share";
 import type { PortalChapter, PortalProject, PortalStoryGroup } from "@/lib/portal-data";
 
 /** Item pronto para a tela do portal: só dados de apresentação e links assinados temporários. */
@@ -21,6 +22,8 @@ export type SocialItem = {
   src: string;
   download: string;
   thumb: string;
+  /** Player do Google Drive (vídeos compartilhados): o vídeo toca direto do Google. */
+  embed: string | null;
 };
 
 export type SocialGroup = { id: string; title: string; cover: string | null; items: SocialItem[] };
@@ -45,27 +48,42 @@ export function buildSections(items: SocialItem[], chapters: PortalChapter[]): S
 
 export function buildSocial(projects: PortalProject[], groups: PortalStoryGroup[], preview = false) {
   const items: SocialItem[] = projects.flatMap((p) =>
-    p.files.map((f) => ({
-      id: f.id,
-      projectId: p.id,
-      projectTitle: p.title,
-      kind: f.mime_type.startsWith("image/") ? "image" : f.mime_type.startsWith("video/") ? "video" : "other",
-      format: f.format,
-      name: f.name,
-      title: f.title,
-      caption: f.caption,
-      date: f.drive_created_at ?? f.created_at,
-      width: f.width,
-      height: f.height,
-      durationMs: f.duration_ms,
-      featured: f.featured,
-      groupId: f.story_group_id,
-      chapterId: f.chapter_id,
-      src: mediaUrl(f.id, { preview }),
-      download: mediaUrl(f.id, { download: true, preview }),
-      // A versão e a capa entram no link para o navegador não reaproveitar imagem antiga.
-      thumb: `${thumbUrl(f.id, preview)}&v=${f.version}${f.cover_path ? `&c=${f.cover_path.slice(-18)}` : ""}`,
-    })),
+    p.files.map((f) => {
+      const kind = f.mime_type.startsWith("image/") ? "image" : f.mime_type.startsWith("video/") ? "video" : "other";
+      // Compartilhado no Drive: tudo vem do Google. Senão (prévia do dono ou link ainda sendo criado), usa o link assinado da cais.
+      const urls = f.shared
+        ? {
+            src: kind === "image" ? driveThumb(f.drive_file_id, 2400) : drivePreview(f.drive_file_id),
+            download: driveDownload(f.drive_file_id),
+            thumb: driveThumb(f.cover_drive_id ?? f.drive_file_id),
+            embed: kind === "video" ? drivePreview(f.drive_file_id) : null,
+          }
+        : {
+            src: mediaUrl(f.id, { preview }),
+            download: mediaUrl(f.id, { download: true, preview }),
+            // A versão entra no link para o navegador não reaproveitar imagem antiga.
+            thumb: `${thumbUrl(f.id, preview)}&v=${f.version}`,
+            embed: null,
+          };
+      return {
+        id: f.id,
+        projectId: p.id,
+        projectTitle: p.title,
+        kind: kind as SocialItem["kind"],
+        format: f.format,
+        name: f.name,
+        title: f.title,
+        caption: f.caption,
+        date: f.drive_created_at ?? f.created_at,
+        width: f.width,
+        height: f.height,
+        durationMs: f.duration_ms,
+        featured: f.featured,
+        groupId: f.story_group_id,
+        chapterId: f.chapter_id,
+        ...urls,
+      };
+    }),
   );
 
   const stories: SocialGroup[] = groups

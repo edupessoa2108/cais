@@ -50,8 +50,12 @@ export default function Privacidade() {
         <ul>
           <li>
             <strong>Google Drive:</strong> dos arquivos que você envia pela cais ou escolhe no seletor do Google Drive, lemos nome, identificador,
-            tipo, tamanho, data de criação, largura, altura, duração e miniatura, e transmitimos o conteúdo do arquivo ao portal privado do seu cliente
-            quando ele assiste ou baixa. Guardamos no nosso banco apenas esses metadados e uma cópia da miniatura; o arquivo original fica no seu Drive.
+            tipo, tamanho, data de criação, largura, altura e duração. Guardamos no nosso banco apenas esses metadados; nenhum arquivo, miniatura ou
+            capa fica armazenado na cais. Quando você publica uma entrega, a cais ativa no Drive um link somente leitura (&quot;qualquer pessoa com o
+            link&quot;, fora das buscas do Google) nos arquivos dessa entrega, para o seu cliente assistir e baixar direto do Google Drive. Ao
+            despublicar a entrega, ocultar ou remover um arquivo, a cais desativa esse link. As capas que você escolhe também são salvas na pasta da
+            entrega no seu Drive, e o logo e a imagem de capa do portal de cada cliente ficam na pasta &quot;CLIENTES/Identidade visual&quot;, com
+            link de leitura para aparecerem no portal.
           </li>
           <li>
             <strong>Google Agenda:</strong> lemos os eventos da sua agenda principal (título, descrição, local, data, hora e identificador) para
@@ -69,23 +73,23 @@ export default function Privacidade() {
 
         <h3>2.2 Para que usamos</h3>
         <p>
-          Somente para oferecer e melhorar as funções visíveis da cais descritas acima: organizar e entregar seus arquivos, mostrar miniaturas e
-          sincronizar a agenda. Não usamos dados do Google para publicidade, para criar perfis de usuários, para treinar ou melhorar modelos de
+          Somente para oferecer e melhorar as funções visíveis da cais descritas acima: organizar e entregar seus arquivos e sincronizar a agenda. Não usamos dados do Google para publicidade, para criar perfis de usuários, para treinar ou melhorar modelos de
           inteligência artificial ou de aprendizado de máquina, nem para gerar ou alterar imagens com IA. A cais não cria conteúdo: ela apenas organiza e
           entrega os arquivos produzidos pelo próprio profissional.
         </p>
 
         <h3>2.3 Compartilhamento</h3>
         <p>
-          Os dados do Google só são mostrados ao cliente que você escolheu, nas entregas que você publicou no portal dele. Não vendemos nem transferimos
+          Os arquivos só ficam acessíveis pelo link das entregas que você publicou, enquanto estiverem publicadas; quem tiver esse link consegue
+          abrir o arquivo no Google Drive. Não vendemos nem transferimos
           dados do Google a terceiros, exceto aos fornecedores de infraestrutura listados na seção 3, na medida necessária para operar o serviço, ou
           quando a lei exigir.
         </p>
 
         <h3>2.4 Retenção e exclusão</h3>
         <p>
-          Ao desconectar o Google em Configurações, revogamos o acesso junto ao Google e apagamos os tokens imediatamente. Os metadados e miniaturas
-          das entregas são apagados quando você exclui a entrega, o cliente ou a sua conta (em até 30 dias após a exclusão da conta). Os arquivos
+          Ao desconectar o Google em Configurações, revogamos o acesso junto ao Google e apagamos os tokens imediatamente. Ao excluir uma entrega,
+          os links do Drive dela são desativados antes. Os metadados das entregas são apagados quando você exclui a entrega, o cliente ou a sua conta (em até 30 dias após a exclusão da conta). Os arquivos
           originais permanecem no seu Google Drive, sob seu controle. Você também pode revogar o acesso em{" "}
           <a className="underline" href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">
             myaccount.google.com/permissions

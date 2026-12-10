@@ -1,7 +1,10 @@
 const TZ = "America/Sao_Paulo";
 
+/** Logo/capa do cliente: "drive:<id>" vem direto do Google Drive; caminhos antigos, do armazenamento legado. */
 export function brandingUrl(path: string | null) {
   if (!path) return null;
+  const drive = /^drive:([\w-]+)$/.exec(path);
+  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w2000`;
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/branding/${path}`;
 }
 

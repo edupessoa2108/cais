@@ -21,7 +21,7 @@ const FLOW = [
 ];
 
 const FAQ = [
-  ["Meus vídeos ficam guardados na cais?", "Não. Os originais ficam no seu Google Drive, em pastas criadas pela plataforma. A cais só guarda as informações da entrega e as miniaturas."],
+  ["Meus vídeos ficam guardados na cais?", "Não. Os arquivos ficam no seu Google Drive, em pastas criadas pela plataforma, e o cliente assiste e baixa direto do Google. A cais só guarda as informações da entrega (títulos, capítulos e comentários)."],
   ["O cliente precisa ter conta ou Google?", "Não. Ele abre um link privado, com senha opcional, e assiste, comenta e baixa sem cadastro."],
   ["O vídeo perde qualidade?", "Não. O download entrega o arquivo original, idêntico ao que você enviou."],
   ["Posso cancelar quando quiser?", "Sim. Sem fidelidade. Seus arquivos continuam no seu Drive mesmo depois do cancelamento."],
@@ -107,14 +107,14 @@ export default function Home() {
         <div className="space-y-4">
           <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Seus arquivos não saem do seu Drive.</h2>
           <p className="text-lg leading-relaxed text-petroleo/70">
-            A cais conecta a sua conta Google e só enxerga as pastas que ela mesma cria. Nada fica público: o cliente assiste por um link privado que
-            você pode trocar ou desligar quando quiser.
+            A cais não guarda nenhum arquivo: vídeos e fotos ficam no seu Google Drive e o cliente assiste e baixa direto do Google. A cais só
+            organiza a apresentação. Ao publicar uma entrega, os arquivos dela ganham um link de leitura no Drive; ao despublicar, o link é desligado.
           </p>
         </div>
         <ul className="grid gap-5 sm:grid-cols-2">
-          <Fact icon={<FolderLock className="size-5" />} title="Sem pastas públicas" text="Nenhum arquivo é compartilhado no Google Drive." />
-          <Fact icon={<Play className="size-5" />} title="Vídeo sem esperar" text="O player começa a tocar sem baixar o arquivo inteiro." />
-          <Fact icon={<Download className="size-5" />} title="Original intacto" text="O download é idêntico ao arquivo que você enviou." />
+          <Fact icon={<FolderLock className="size-5" />} title="Só o que você publica" text="O link de cada arquivo só fica ativo enquanto a entrega estiver publicada." />
+          <Fact icon={<Play className="size-5" />} title="Direto do Google" text="O vídeo toca no player do Google Drive, sem passar pelos servidores da cais." />
+          <Fact icon={<Download className="size-5" />} title="Original intacto" text="O download sai do Drive, idêntico ao arquivo que você enviou." />
           <Fact icon={<MessageSquareText className="size-5" />} title="Feedback por arquivo" text="Comentários, ajustes e aprovações num só histórico." />
         </ul>
       </section>
@@ -131,7 +131,7 @@ export default function Home() {
           </div>
           <ul className="grid gap-5 md:grid-cols-3">
             {[
-              ["Google Drive (só arquivos da cais)", "Criar a pasta de cada cliente, enviar os arquivos das entregas e abrir os arquivos que você escolher no seletor do Drive, para o seu cliente assistir e baixar pelo portal. A cais não vê nenhum outro arquivo do seu Drive."],
+              ["Google Drive (só arquivos da cais)", "Criar a pasta de cada cliente, enviar os arquivos das entregas, abrir os arquivos que você escolher no seletor do Drive e ativar o link de leitura deles quando você publica, para o seu cliente assistir e baixar direto do Google. A cais não vê nenhum outro arquivo do seu Drive."],
               ["Google Agenda (eventos)", "Mostrar os eventos da sua agenda principal dentro da cais e criar, atualizar e remover as captações e entregas que você agenda nela, mantendo as duas agendas sincronizadas."],
               ["E-mail da conta Google", "Mostrar qual conta Google está conectada à sua conta cais."],
             ].map(([t, d]) => (

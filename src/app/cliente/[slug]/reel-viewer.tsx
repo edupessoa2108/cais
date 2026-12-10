@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Maximize, X } from "lucide-react";
 import type { SocialItem } from "@/lib/portal-media";
+import { DriveEmbed } from "./ui";
 
 /**
  * Reels em tela vertical com rolagem por vídeo. Só o vídeo visível recebe o endereço
@@ -41,10 +42,12 @@ export function ReelViewer({ reels, start, onClose, accent }: { reels: SocialIte
                 failed === r.id ? (
                   <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-white">
                     <p>Este vídeo não pode ser reproduzido no navegador.</p>
-                    <a href={r.download} className="rounded-full px-4 py-2 font-medium" style={{ backgroundColor: accent }}>
+                    <a href={r.download} target="_blank" rel="noreferrer" className="rounded-full px-4 py-2 font-medium" style={{ backgroundColor: accent }}>
                       Baixar o original
                     </a>
                   </div>
+                ) : r.embed ? (
+                  <DriveEmbed item={r} className="size-full" />
                 ) : (
                   <video
                     src={r.src}
@@ -72,7 +75,7 @@ export function ReelViewer({ reels, start, onClose, accent }: { reels: SocialIte
         ))}
       </div>
       <div className="absolute right-3 top-3 flex gap-2 text-white">
-        <a href={reels[active]?.download} className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium" style={{ backgroundColor: accent }}>
+        <a href={reels[active]?.download} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium" style={{ backgroundColor: accent }}>
           <Download className="size-3.5" /> Baixar original
         </a>
         <button onClick={() => box.current?.requestFullscreen?.().catch(() => {})} className="rounded-full bg-white/10 p-2 hover:bg-white/20" aria-label="Tela cheia">

@@ -46,7 +46,7 @@ function FeedPost({ item, accent, onOpen }: { item: SocialItem; accent: string; 
           {item.title && <p className="font-editorial text-xl leading-snug">{item.title}</p>}
           {item.caption && <p className="whitespace-pre-line text-[15px] leading-relaxed text-grafite/80">{item.caption}</p>}
         </div>
-        <a href={item.download} className="flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:bg-mesa" style={{ borderColor: accent, color: accent }}>
+        <a href={item.download} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium hover:bg-mesa" style={{ borderColor: accent, color: accent }}>
           <Download className="size-3.5" /> Baixar
         </a>
       </footer>

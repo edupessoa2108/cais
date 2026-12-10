@@ -38,14 +38,14 @@ async function ClientList() {
               className="group block overflow-hidden rounded-xl border bg-white transition-shadow hover:shadow-md"
             >
               <div className="relative h-28" style={{ backgroundColor: c.accent_color }}>
-                {cover && <Image src={cover} alt="" fill sizes="400px" className="object-cover" />}
+                {cover && <Image unoptimized src={cover} alt="" fill sizes="400px" className="object-cover" />}
               </div>
               <div className="flex items-center gap-3 p-4">
                 <div
                   className="relative -mt-10 size-14 shrink-0 overflow-hidden rounded-xl border-2 border-white bg-white"
                   style={{ backgroundColor: logo ? undefined : c.accent_color }}
                 >
-                  {logo && <Image src={logo} alt="" fill sizes="56px" className="object-cover" />}
+                  {logo && <Image unoptimized src={logo} alt="" fill sizes="56px" className="object-cover" />}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate font-medium">{c.name}</p>

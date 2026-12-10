@@ -5,6 +5,8 @@ import { getAccessToken } from "@/lib/google/auth";
 import { driveFetch } from "@/lib/google/drive";
 import { DRIVE_META_FIELDS, assignStoryGroups, factsFrom, folderName, type DriveMeta } from "@/lib/google/analyze";
 import { googleErrorResponse } from "@/lib/google/errors";
+import { revokeFileShare, syncProjectSharing } from "@/lib/google/share";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MediaCategory } from "@/lib/types";
 
@@ -52,11 +54,13 @@ type Row = {
 async function registerVersion(supabase: SupabaseClient, ownerId: string, fileId: string, projectId: string, row: Row) {
   const { data: cur } = await supabase
     .from("media_files")
-    .select("id, version, drive_file_id, name, mime_type, size_bytes")
+    .select("id, version, drive_file_id, name, mime_type, size_bytes, share_permission_id")
     .eq("id", fileId)
     .eq("project_id", projectId)
     .maybeSingle();
   if (!cur || cur.drive_file_id === row.drive_file_id) return null;
+  // A versão anterior continua no Drive, mas sem link público; a nova é compartilhada no sync.
+  await revokeFileShare(createAdminClient(), ownerId, cur);
 
   const { error: vErr } = await supabase.from("media_versions").insert({
     file_id: cur.id,
@@ -84,6 +88,8 @@ async function registerVersion(supabase: SupabaseClient, ownerId: string, fileId
       auto_format: row.auto_format,
       auto_confident: row.auto_confident,
       cover_path: null, // a capa da versão anterior não serve mais
+      cover_drive_id: null,
+      share_permission_id: null,
       version,
       status: "active",
       review_status: "revision_done",
@@ -165,6 +171,7 @@ export async function POST(request: Request) {
     if (versionOf) {
       const id = await registerVersion(owner.supabase, owner.userId, versionOf, projectId, rows[0]);
       if (!id) return jsonError("Não foi possível registrar a nova versão.", 500);
+      await syncProjectSharing(createAdminClient(), project.id).catch(() => null);
       revalidatePath(`/app/clientes/${project.client_id}`, "layout");
       return Response.json({ ids: [id] });
     }
@@ -175,6 +182,8 @@ export async function POST(request: Request) {
       .select("id");
     if (error) return jsonError("Não foi possível registrar os arquivos.", 500);
     await assignStoryGroups(owner.supabase, projectId);
+    // Entrega já publicada: o arquivo novo ganha o link do Drive na hora.
+    await syncProjectSharing(createAdminClient(), projectId).catch(() => null);
 
     revalidatePath(`/app/clientes/${project.client_id}/entregas`, "layout");
     return Response.json({ ids: data.map((d) => d.id) });

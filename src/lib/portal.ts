@@ -88,7 +88,3 @@ export function thumbUrl(fileId: string, preview = false) {
 /** Token da prévia de uma entrega (válido por 2 h), criado no painel do dono. */
 export const previewToken = (projectId: string) => sign({ pp: projectId }, 2 * 60 * 60);
 export const isPreview = (token: string | null | undefined, projectId: string) => verify<{ pp: string }>(token)?.pp === projectId;
-
-export function zipUrl(projectId: string) {
-  return `/api/portal/zip/${projectId}?t=${sign({ p: projectId }, MEDIA_TTL)}`;
-}

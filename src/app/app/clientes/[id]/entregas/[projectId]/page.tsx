@@ -12,6 +12,7 @@ import { reanalyzePending } from "@/lib/google/analyze";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { previewToken, thumbUrl } from "@/lib/portal";
 import { naturalCompare } from "@/lib/portal-labels";
+import { driveThumb } from "@/lib/google/share";
 import type { Chapter, Feedback, MediaFile, MediaVersion, Project, StoryGroup } from "@/lib/types";
 import { FORMAT_LABEL } from "@/lib/classify";
 import { createStoryGroup, deleteProject, deleteStoryGroup, reanalyzeProject, renameStoryGroup } from "../actions";
@@ -57,7 +58,10 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entre
     });
   }
 
-  const thumbs = Object.fromEntries(list.map((f) => [f.id, `${thumbUrl(f.id, true)}&v=${f.version}`]));
+  // Com link no Drive a miniatura vem do Google; senão, pelo atalho assinado (só o dono vê).
+  const thumbs = Object.fromEntries(
+    list.map((f) => [f.id, f.share_permission_id ? driveThumb(f.cover_drive_id ?? f.drive_file_id, 300) : `${thumbUrl(f.id, true)}&v=${f.version}`]),
+  );
   const portalReady = client.portal_enabled && !!client.portal_slug;
   const previewUrl = portalReady ? `/cliente/${client.portal_slug}/${projectId}?preview=${encodeURIComponent(previewToken(projectId))}` : null;
   const chapterList = chapters ?? [];

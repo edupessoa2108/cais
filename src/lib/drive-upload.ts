@@ -31,23 +31,6 @@ async function apiJson<T>(url: string, body: unknown): Promise<T> {
 
 type LocalMeta = { width?: number; height?: number; durationMs?: number };
 
-/** Quadro representativo (1 s ou 10% do vídeo, evita a tela preta do início) em JPEG de até 1080 px. */
-async function captureFrame(video: HTMLVideoElement) {
-  const at = Number.isFinite(video.duration) ? Math.min(1, video.duration * 0.1) : 0.5;
-  await new Promise<void>((ok, fail) => {
-    video.onseeked = () => ok();
-    video.onerror = () => fail(new Error("seek falhou"));
-    video.currentTime = at;
-    setTimeout(() => fail(new Error("tempo esgotado")), 15000);
-  });
-  const scale = Math.min(1, 1080 / Math.max(video.videoWidth, video.videoHeight));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(video.videoWidth * scale);
-  canvas.height = Math.round(video.videoHeight * scale);
-  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.85));
-}
-
 /**
  * Lê largura/altura do cabeçalho MP4/MOV ("tkhd") quando o navegador não consegue abrir o vídeo
  * (codec sem suporte). Considera a matriz de rotação gravada pelos celulares.
@@ -73,19 +56,19 @@ async function mp4Size(file: File): Promise<LocalMeta> {
   return {};
 }
 
-/** Mede a mídia local e, em vídeos, captura um quadro para servir de capa (tudo no navegador). */
-export async function inspectLocal(file: File): Promise<{ meta: LocalMeta; frame: Blob | null }> {
+/** Mede a mídia local no navegador (proporção e duração). A miniatura fica por conta do Google Drive. */
+export async function inspectLocal(file: File): Promise<LocalMeta> {
   if (file.type.startsWith("image/")) {
     try {
       const bmp = await createImageBitmap(file);
       const meta = { width: bmp.width, height: bmp.height };
       bmp.close();
-      return { meta, frame: null };
+      return meta;
     } catch {
-      return { meta: {}, frame: null };
+      return {};
     }
   }
-  if (!file.type.startsWith("video/")) return { meta: {}, frame: null };
+  if (!file.type.startsWith("video/")) return {};
 
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
@@ -101,7 +84,6 @@ export async function inspectLocal(file: File): Promise<{ meta: LocalMeta; frame
     });
     // Alguns WebM não trazem a duração no cabeçalho: pular para o fim obriga o navegador a calculá-la.
     if (!Number.isFinite(video.duration)) {
-      // Espera a busca terminar de fato; senão a captura abaixo pegaria o último quadro.
       await new Promise<void>((ok) => {
         video.onseeked = () => {
           video.onseeked = null;
@@ -116,12 +98,12 @@ export async function inspectLocal(file: File): Promise<{ meta: LocalMeta; frame
       height: video.videoHeight || undefined,
       durationMs: Number.isFinite(video.duration) ? Math.round(video.duration * 1000) : undefined,
     };
-    // As medidas valem mesmo se a captura do quadro falhar (ex.: 4K/HEVC que o navegador não decodifica):
+    // Sem dimensões (ex.: 4K/HEVC que o navegador não decodifica), lê do cabeçalho do arquivo:
     // sem elas o portal não sabe que o vídeo é vertical.
-    if (!meta.width || !meta.height) return { meta: { ...meta, ...(await mp4Size(file).catch(() => ({}))) }, frame: null };
-    return { meta, frame: await captureFrame(video).catch(() => null) };
+    if (!meta.width || !meta.height) return { ...meta, ...(await mp4Size(file).catch(() => ({}))) };
+    return meta;
   } catch {
-    return { meta: await mp4Size(file).catch(() => ({})), frame: null };
+    return mp4Size(file).catch(() => ({}));
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -184,17 +166,14 @@ export async function uploadToDrive(opts: {
   }
 
   onProgress(1);
-  const { meta, frame } = await inspectLocal(file);
-  const result = await apiJson<{ ids: string[] }>("/api/drive/files", {
+  const meta = await inspectLocal(file);
+  return apiJson<{ ids: string[] }>("/api/drive/files", {
     projectId,
     source: "upload",
     files: [{ driveFileId, category, meta }],
     versionOf,
     chapterId: chapterId ?? undefined,
   });
-  // Capa automática do vídeo; se falhar, o portal usa a miniatura do Drive.
-  if (frame && result.ids[0]) await uploadCover(result.ids[0], frame).catch(() => {});
-  return result;
 }
 
 export async function registerPicked(projectId: string, driveFileIds: string[], chapterId?: string | null) {

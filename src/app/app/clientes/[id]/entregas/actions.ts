@@ -9,6 +9,8 @@ import { trashIfUploaded } from "@/lib/google/media";
 import { monthLabel } from "@/lib/google/folders";
 import { assignStoryGroups, reanalyzePending } from "@/lib/google/analyze";
 import { naturalCompare } from "@/lib/portal-labels";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { revokeFileShare, syncProjectSharing } from "@/lib/google/share";
 
 export type ProjectFormState = { error: string } | null;
 
@@ -65,12 +67,30 @@ export async function updateProject(clientId: string, projectId: string, _: Acti
   return { ok: "Informações salvas." };
 }
 
+/** Ajusta os links do Google Drive da entrega ao estado atual; devolve um aviso se algo falhar. */
+async function syncSharing(projectId: string): Promise<string | null> {
+  try {
+    const r = await syncProjectSharing(createAdminClient(), projectId);
+    return r.failed ? `${r.failed} arquivo(s) não puderam ter o link do Google Drive ajustado. Verifique se eles são seus no Drive.` : null;
+  } catch (e) {
+    console.error("[sync sharing]", e instanceof Error ? e.message : e);
+    return "Não foi possível ajustar os links no Google Drive. Verifique a conexão com o Google em Configurações.";
+  }
+}
+
 export async function setPublished(clientId: string, projectId: string, published: boolean): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.from("projects").update({ published }).eq("id", projectId);
-  if (error) return { error: "Não foi possível alterar a publicação." };
+  // RLS: só atualiza (e devolve a linha) se a entrega for do profissional logado.
+  const { data, error } = await supabase.from("projects").update({ published }).eq("id", projectId).select("id").maybeSingle();
+  if (error || !data) return { error: "Não foi possível alterar a publicação." };
+  const warning = await syncSharing(projectId);
   revalidatePath(`/app/clientes/${clientId}`, "layout");
-  return { ok: published ? "Entrega publicada no portal." : "Entrega retirada do portal." };
+  if (warning) return { error: warning };
+  return {
+    ok: published
+      ? "Entrega publicada: o cliente já assiste e baixa direto do Google Drive."
+      : "Entrega retirada do portal e links do Google Drive desativados.",
+  };
 }
 
 // ---------- Capítulos ----------
@@ -142,9 +162,11 @@ export async function setMediaChapter(clientId: string, fileId: string, chapterI
   return {};
 }
 
-// Remove a entrega da plataforma. As pastas e arquivos no Drive são mantidos.
+// Remove a entrega da plataforma. As pastas e arquivos no Drive são mantidos (com os links revogados).
 export async function deleteProject(clientId: string, projectId: string) {
   const supabase = await createClient();
+  const { data } = await supabase.from("projects").update({ published: false }).eq("id", projectId).select("id").maybeSingle();
+  if (data) await syncSharing(projectId);
   await supabase.from("projects").delete().eq("id", projectId);
   revalidatePath(`/app/clientes/${clientId}/entregas`);
   redirect(`/app/clientes/${clientId}/entregas`);
@@ -159,7 +181,9 @@ export async function updateMedia(clientId: string, fileId: string, patch: z.inf
   const parsed = mediaSchema.safeParse(patch);
   if (!parsed.success) return;
   const supabase = await createClient();
-  await supabase.from("media_files").update(parsed.data).eq("id", fileId);
+  const { data } = await supabase.from("media_files").update(parsed.data).eq("id", fileId).select("project_id").maybeSingle();
+  // Ocultar do portal também desativa o link do Drive (e mostrar volta a ativar).
+  if (data && parsed.data.visible !== undefined) await syncSharing(data.project_id);
   revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
 }
 
@@ -318,13 +342,17 @@ export async function deleteMedia(clientId: string, fileId: string): Promise<{ e
   const { data: claims } = await supabase.auth.getClaims();
   const { data: file } = await supabase
     .from("media_files")
-    .select("drive_file_id, source")
+    .select("id, drive_file_id, source, share_permission_id, cover_drive_id")
     .eq("id", fileId)
     .maybeSingle();
   if (!file || !claims?.claims) return { error: "Arquivo não encontrado." };
 
   try {
-    if (file.source === "upload") await trashIfUploaded(await getAccessToken(claims.claims.sub), file);
+    // Arquivo escolhido do Drive continua com o profissional: o link público precisa sair antes.
+    await revokeFileShare(createAdminClient(), claims.claims.sub, file);
+    const token = await getAccessToken(claims.claims.sub);
+    if (file.source === "upload") await trashIfUploaded(token, file);
+    if (file.cover_drive_id) await trashIfUploaded(token, { drive_file_id: file.cover_drive_id, source: "upload" });
   } catch (e) {
     if (!(e instanceof GoogleAuthError)) console.error("[deleteMedia]", e);
     return { error: "Não foi possível mover o arquivo para a lixeira do Drive. Verifique a conexão com o Google." };

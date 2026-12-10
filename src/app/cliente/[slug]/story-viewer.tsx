@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import type { SocialGroup } from "@/lib/portal-media";
+import { DriveEmbed } from "./ui";
 
 const PHOTO_MS = 5000;
 
@@ -84,7 +85,10 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
   return (
     <div role="dialog" aria-modal="true" aria-label={`Stories: ${group.title}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black">
       <div className="relative h-full w-full max-w-[min(100vw,calc(100vh*9/16))] overflow-hidden bg-black sm:h-[92vh] sm:rounded-2xl">
-        {item.kind === "video" ? (
+        {item.embed ? (
+          // Player do Google Drive: o cliente dá o play nele; avança pelas laterais.
+          <DriveEmbed key={item.id} item={item} className="size-full" />
+        ) : item.kind === "video" ? (
           <video
             key={item.id}
             ref={video}
@@ -118,7 +122,7 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
           <div className="flex items-center justify-between text-white">
             <p className="font-editorial text-lg">{group.title}</p>
             <div className="flex items-center gap-1">
-              {item.kind === "video" && (
+              {item.kind === "video" && !item.embed && (
                 <button onClick={() => setMuted(!muted)} className="rounded-full p-2 hover:bg-white/10" aria-label={muted ? "Ativar som" : "Desativar som"}>
                   {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
                 </button>
@@ -133,13 +137,17 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
           </div>
         </div>
 
-        {/* Toque nas laterais para voltar/avançar */}
-        <button className="absolute inset-y-16 left-0 w-1/3" onClick={prev} aria-label="Anterior" />
-        <button className="absolute inset-y-16 right-0 w-1/3" onClick={next} aria-label="Próximo" />
+        {/* Toque nas laterais para voltar/avançar (estreitas no player do Drive, para o play no centro funcionar) */}
+        <button className={`absolute inset-y-16 left-0 ${item.embed ? "w-1/6" : "w-1/3"}`} onClick={prev} aria-label="Anterior" />
+        <button className={`absolute inset-y-16 right-0 ${item.embed ? "w-1/6" : "w-1/3"}`} onClick={next} aria-label="Próximo" />
 
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 to-transparent p-4 pt-12 text-white">
+        <div
+          className={`absolute inset-x-0 flex items-end justify-between gap-3 p-4 text-white ${
+            item.embed ? "pointer-events-none top-14 bg-transparent [&_a]:pointer-events-auto" : "bottom-0 bg-gradient-to-t from-black/70 to-transparent pt-12"
+          }`}
+        >
           <p className="line-clamp-3 text-sm">{item.caption ?? item.title ?? ""}</p>
-          <a href={item.download} className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium" style={{ backgroundColor: accent }}>
+          <a href={item.download} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium" style={{ backgroundColor: accent }}>
             <Download className="size-3.5" /> Baixar
           </a>
         </div>

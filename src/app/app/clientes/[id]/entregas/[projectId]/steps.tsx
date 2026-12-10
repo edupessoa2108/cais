@@ -172,8 +172,8 @@ export function PublishPanel({
       </div>
       <p className="text-xs text-muted-foreground">
         {published
-          ? "Publicada: o cliente já vê esta entrega no portal. Alterações nos capítulos e materiais aparecem na hora."
-          : "Rascunho: só você vê. Use “Ver como o cliente” para conferir antes de publicar."}
+          ? "Publicada: o cliente assiste e baixa direto do seu Google Drive (link de leitura ativo só enquanto estiver publicada). Alterações nos capítulos aparecem na hora."
+          : "Rascunho: só você vê. Ao publicar, a cais ativa o link de leitura dos arquivos no seu Drive; ao retirar, desativa."}
       </p>
     </div>
   );

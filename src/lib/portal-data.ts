@@ -54,10 +54,13 @@ export type PortalFile = Pick<
   format: "feed" | "story" | "reel" | "highlight" | "other";
   title: string | null;
   caption: string | null;
-  cover_path: string | null;
   featured: boolean;
   story_group_id: string | null;
   chapter_id: string | null;
+  drive_file_id: string;
+  cover_drive_id: string | null;
+  /** Tem link de leitura no Drive: o portal usa as URLs do Google, sem passar pela cais. */
+  shared: boolean;
 };
 
 export type PortalProject = Pick<Project, "id" | "kind" | "title" | "description" | "period_month" | "delivery_date" | "status" | "published"> & {
@@ -113,7 +116,8 @@ export async function getPortalHistory(projectId: string) {
   return { feedbacks: feedbacks ?? [], versions: versions ?? [] };
 }
 
-type RawFile = Omit<PortalFile, "format"> & {
+type RawFile = Omit<PortalFile, "format" | "shared"> & {
+  share_permission_id: string | null;
   visible: boolean;
   status: string;
   position: number;
@@ -127,7 +131,7 @@ export async function getPortalProjects(clientId: string, previewProjectId?: str
   const query = createAdminClient()
     .from("projects")
     .select(
-      "id, kind, title, description, period_month, delivery_date, status, published, presentation, files:media_files(id, name, mime_type, size_bytes, category, created_at, review_status, version, visible, status, position, width, height, duration_ms, drive_created_at, auto_format, manual_format, title, caption, cover_path, featured, story_group_id, chapter_id)",
+      "id, kind, title, description, period_month, delivery_date, status, published, presentation, files:media_files(id, name, mime_type, size_bytes, category, created_at, review_status, version, visible, status, position, width, height, duration_ms, drive_created_at, auto_format, manual_format, title, caption, featured, story_group_id, chapter_id, drive_file_id, cover_drive_id, share_permission_id)",
     )
     .eq("client_id", clientId);
   const preview = previewProjectId && /^[0-9a-f-]{36}$/.test(previewProjectId) ? previewProjectId : null;
@@ -159,10 +163,12 @@ export async function getPortalProjects(clientId: string, previewProjectId?: str
         format: f.manual_format ?? f.auto_format,
         title: f.title,
         caption: f.caption,
-        cover_path: f.cover_path,
         featured: f.featured,
         story_group_id: f.story_group_id,
         chapter_id: f.chapter_id,
+        drive_file_id: f.drive_file_id,
+        cover_drive_id: f.cover_drive_id,
+        shared: Boolean(f.share_permission_id),
       })),
   }));
 }
@@ -172,7 +178,7 @@ export async function getServableFile(fileId: string, versionId?: string, previe
   const admin = createAdminClient();
   const { data } = await admin
     .from("media_files")
-    .select("id, owner_id, drive_file_id, name, mime_type, size_bytes, status, visible, version, cover_path, projects!inner(published, clients!inner(portal_enabled))")
+    .select("id, owner_id, drive_file_id, name, mime_type, size_bytes, status, visible, version, cover_drive_id, projects!inner(published, clients!inner(portal_enabled))")
     .eq("id", fileId)
     .maybeSingle<{
       id: string;
@@ -184,7 +190,7 @@ export async function getServableFile(fileId: string, versionId?: string, previe
       status: string;
       visible: boolean;
       version: number;
-      cover_path: string | null;
+      cover_drive_id: string | null;
       projects: { published: boolean; clients: { portal_enabled: boolean } };
     }>();
   if (!data || !data.visible || data.status !== "active" || (!data.projects.published && !preview) || !data.projects.clients.portal_enabled) {

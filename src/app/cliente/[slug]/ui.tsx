@@ -50,7 +50,7 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
     return (
       <div className={cn("flex flex-col items-center justify-center gap-3 bg-grafite p-6 text-center text-sm text-white", className)}>
         <p>Este vídeo não pode ser reproduzido no navegador.</p>
-        <a href={item.download} className="rounded-full px-4 py-2 font-medium" style={{ backgroundColor: accent }}>
+        <a href={item.download} target="_blank" rel="noreferrer" className="rounded-full px-4 py-2 font-medium" style={{ backgroundColor: accent }}>
           Baixar o original
         </a>
       </div>
@@ -71,6 +71,7 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
       </button>
     );
   }
+  if (item.embed) return <DriveEmbed item={item} className={className} />;
   return (
     <video
       src={item.src}
@@ -83,6 +84,19 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
       onLoadedMetadata={(e) => e.currentTarget.videoWidth && onDims?.(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
       onError={() => setFailed(true)}
       className={cn("w-full bg-black object-contain", className)}
+    />
+  );
+}
+
+/** Player do Google Drive: o vídeo vem direto do Google, sem passar pelo servidor da cais. */
+export function DriveEmbed({ item, className }: { item: SocialItem; className?: string }) {
+  return (
+    <iframe
+      src={item.embed!}
+      title={item.title ?? item.name}
+      allow="autoplay; fullscreen; encrypted-media"
+      referrerPolicy="no-referrer"
+      className={cn("w-full border-0 bg-black", className)}
     />
   );
 }
@@ -112,7 +126,7 @@ export function Lightbox({ item, onClose, accent }: { item: SocialItem; onClose:
       <div className="flex items-center justify-between gap-3 p-3 text-white" onClick={(e) => e.stopPropagation()}>
         <p className="truncate text-sm text-white/80">{item.title ?? item.name}</p>
         <div className="flex items-center gap-2">
-          <a href={item.download} className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium" style={{ backgroundColor: accent }}>
+          <a href={item.download} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium" style={{ backgroundColor: accent }}>
             <Download className="size-3.5" /> Baixar original
           </a>
           <button onClick={onClose} className="rounded-full p-2 hover:bg-white/10" aria-label="Fechar">
