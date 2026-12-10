@@ -13,6 +13,18 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
+  // Domínio oficial: as páginas do endereço antigo levam ao novo (links de portal já enviados continuam válidos).
+  // /api fica de fora: webhooks da Google Agenda e do Asaas ainda chegam no endereço antigo.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host", value: "caisconsultoria.vercel.app" }],
+        destination: "https://caisconsultoria.com.br/:path",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
