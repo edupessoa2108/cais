@@ -10,7 +10,7 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: { default: "cais.", template: "%s · cais." },
+  title: { default: "cais", template: "%s · cais" },
   description: "Clientes, agenda e entregas para videomakers e fotógrafos.",
 };
 

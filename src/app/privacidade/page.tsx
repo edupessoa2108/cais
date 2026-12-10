@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal-page";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade · cais.",
+  title: { absolute: "Política de Privacidade · cais" },
   description: "Como a cais coleta, usa e protege seus dados, incluindo os dados do Google Drive e da Google Agenda.",
 };
 
@@ -10,7 +10,7 @@ const CONTATO = "edupessoa1234@gmail.com";
 
 export default function Privacidade() {
   return (
-    <LegalPage title="Política de Privacidade" updated="7 de dezembro de 2026">
+    <LegalPage title="Política de Privacidade" updated="10 de dezembro de 2026">
       <section>
         <p>
           A cais é uma plataforma para videomakers e fotógrafos organizarem clientes, agenda, tarefas e entregas. Esta política explica quais dados
@@ -42,22 +42,70 @@ export default function Privacidade() {
             altera nenhum outro arquivo do seu Drive.
           </li>
           <li>
-            <strong>Eventos da Google Agenda</strong> (<code>calendar.events</code>): para criar, atualizar e remover na sua agenda os eventos de
-            captação que você agenda na cais, e para manter a agenda da cais sincronizada com as alterações que você fizer nesses eventos.
+            <strong>Eventos da Google Agenda</strong> (<code>calendar.events</code>): para mostrar os eventos da sua agenda principal na cais, criar,
+            atualizar e remover na sua agenda os eventos de captação que você agenda na cais, e manter as duas agendas sincronizadas.
           </li>
         </ul>
+        <h3>2.1 Quais dados do Google acessamos e guardamos</h3>
+        <ul>
+          <li>
+            <strong>Google Drive:</strong> dos arquivos que você envia pela cais ou escolhe no seletor do Google Drive, lemos nome, identificador,
+            tipo, tamanho, data de criação, largura, altura, duração e miniatura, e transmitimos o conteúdo do arquivo ao portal privado do seu cliente
+            quando ele assiste ou baixa. Guardamos no nosso banco apenas esses metadados e uma cópia da miniatura; o arquivo original fica no seu Drive.
+          </li>
+          <li>
+            <strong>Google Agenda:</strong> lemos os eventos da sua agenda principal (título, descrição, local, data, hora e identificador) para
+            mostrá-los na agenda da cais junto com suas captações e evitar conflitos de horário, e criamos, atualizamos e removemos os eventos que você
+            agenda pela cais. Guardamos esses dados para manter as duas agendas sincronizadas. Não acessamos outras agendas.
+          </li>
+          <li>
+            <strong>E-mail da conta Google:</strong> guardamos para mostrar qual conta está conectada.
+          </li>
+          <li>
+            <strong>Tokens de acesso:</strong> guardados criptografados (AES-256) e usados somente pelo nosso servidor para executar as ações que você
+            pediu. Eles nunca são enviados ao navegador do seu cliente.
+          </li>
+        </ul>
+
+        <h3>2.2 Para que usamos</h3>
         <p>
-          Os arquivos originais continuam no seu Google Drive. A cais guarda apenas as informações necessárias para mostrar a entrega (como nome,
-          identificador e miniatura do arquivo) e os dados dos eventos que ela mesma criou. Os tokens de acesso do Google são armazenados de forma
-          criptografada e usados somente para executar as ações que você pediu.
+          Somente para oferecer e melhorar as funções visíveis da cais descritas acima: organizar e entregar seus arquivos, mostrar miniaturas e
+          sincronizar a agenda. Não usamos dados do Google para publicidade, para criar perfis de usuários, para treinar ou melhorar modelos de
+          inteligência artificial ou de aprendizado de máquina, nem para gerar ou alterar imagens com IA. A cais não cria conteúdo: ela apenas organiza e
+          entrega os arquivos produzidos pelo próprio profissional.
+        </p>
+
+        <h3>2.3 Compartilhamento</h3>
+        <p>
+          Os dados do Google só são mostrados ao cliente que você escolheu, nas entregas que você publicou no portal dele. Não vendemos nem transferimos
+          dados do Google a terceiros, exceto aos fornecedores de infraestrutura listados na seção 3, na medida necessária para operar o serviço, ou
+          quando a lei exigir.
+        </p>
+
+        <h3>2.4 Retenção e exclusão</h3>
+        <p>
+          Ao desconectar o Google em Configurações, revogamos o acesso junto ao Google e apagamos os tokens imediatamente. Os metadados e miniaturas
+          das entregas são apagados quando você exclui a entrega, o cliente ou a sua conta (em até 30 dias após a exclusão da conta). Os arquivos
+          originais permanecem no seu Google Drive, sob seu controle. Você também pode revogar o acesso em{" "}
+          <a className="underline" href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">
+            myaccount.google.com/permissions
+          </a>
+          .
         </p>
         <p>
           O uso e a transferência, pela cais, de informações recebidas das APIs do Google seguem a{" "}
           <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
             Política de Dados do Usuário dos Serviços de API do Google
           </a>
-          , incluindo os requisitos de Uso Limitado. Não vendemos dados do Google, não os usamos para publicidade, não os usamos para treinar modelos de
-          inteligência artificial e não permitimos que pessoas leiam esses dados, exceto com seu consentimento, para segurança ou quando a lei exigir.
+          , incluindo os requisitos de Uso Limitado. Não permitimos que pessoas leiam esses dados, exceto com seu consentimento, para segurança ou
+          quando a lei exigir.
+        </p>
+        <p lang="en">
+          cais&apos;s use and transfer to any other app of information received from Google APIs will adhere to the{" "}
+          <a className="underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements.
         </p>
       </section>
 

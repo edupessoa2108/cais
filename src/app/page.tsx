@@ -5,9 +5,9 @@ import { Logo } from "@/components/logo";
 import { PLANS as BILLING_PLANS, TRIAL_DAYS, formatPrice } from "@/lib/billing/plans";
 
 export const metadata: Metadata = {
-  title: "cais. · Entregue vídeos e fotos num portal com a cara do seu cliente",
+  title: { absolute: "cais · Gestão de clientes e entrega de vídeos e fotos para videomakers e fotógrafos" },
   description:
-    "Clientes, agenda, tarefas e entregas num só lugar. Seus arquivos continuam no seu Google Drive; o cliente assiste, aprova e baixa num portal privado.",
+    "cais é um aplicativo web para videomakers e fotógrafos: organiza clientes, agenda e tarefas e entrega vídeos e fotos num portal privado. Os arquivos continuam no Google Drive do profissional.",
 };
 
 const PLANS = (["profissional", "estudio"] as const).map((id) => ({ ...BILLING_PLANS[id], featured: id === "profissional" }));
@@ -41,12 +41,13 @@ export default function Home() {
         </nav>
         <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pb-20 pt-8 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:pb-28">
           <div className="space-y-7">
+            <p className="text-sm font-medium uppercase tracking-[0.18em] text-sunset">cais · gestão e entrega para videomakers e fotógrafos</p>
             <h1 className="font-heading text-[2.6rem] font-semibold leading-[1.04] tracking-tight sm:text-6xl">
               O trabalho chega ao cliente do jeito que ele merece.
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-white/75">
-              Clientes, agenda, tarefas e entregas num só lugar. Seu cliente assiste, aprova e baixa num portal privado com Stories, Feed e Reels. Os
-              arquivos continuam no seu Google Drive.
+              A cais é um aplicativo web para profissionais do audiovisual. Ela organiza clientes, agenda, tarefas e entregas num só lugar, e o seu
+              cliente assiste, aprova e baixa os vídeos e fotos num portal privado. Os arquivos continuam no seu Google Drive.
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <Link href="/cadastro" className="rounded-xl bg-sunset px-6 py-3.5 font-medium text-white transition hover:bg-sunset/90">
@@ -116,6 +117,39 @@ export default function Home() {
           <Fact icon={<Download className="size-5" />} title="Original intacto" text="O download é idêntico ao arquivo que você enviou." />
           <Fact icon={<MessageSquareText className="size-5" />} title="Feedback por arquivo" text="Comentários, ajustes e aprovações num só histórico." />
         </ul>
+      </section>
+
+      {/* Uso da conta Google: transparência exigida pela verificação OAuth e útil para quem conecta */}
+      <section id="google" className="scroll-mt-6 border-t border-petroleo/10">
+        <div className="mx-auto max-w-6xl space-y-8 px-4 py-20 sm:px-8">
+          <div className="max-w-3xl space-y-3">
+            <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Como a cais usa a sua conta Google</h2>
+            <p className="text-lg leading-relaxed text-petroleo/70">
+              Conectar o Google é opcional e serve só para estas funções da cais. Você pode desconectar quando quiser em Configurações; o acesso é
+              revogado e os tokens são apagados.
+            </p>
+          </div>
+          <ul className="grid gap-5 md:grid-cols-3">
+            {[
+              ["Google Drive (só arquivos da cais)", "Criar a pasta de cada cliente, enviar os arquivos das entregas e abrir os arquivos que você escolher no seletor do Drive, para o seu cliente assistir e baixar pelo portal. A cais não vê nenhum outro arquivo do seu Drive."],
+              ["Google Agenda (eventos)", "Mostrar os eventos da sua agenda principal dentro da cais e criar, atualizar e remover as captações e entregas que você agenda nela, mantendo as duas agendas sincronizadas."],
+              ["E-mail da conta Google", "Mostrar qual conta Google está conectada à sua conta cais."],
+            ].map(([t, d]) => (
+              <li key={t} className="space-y-2 rounded-2xl bg-white p-6">
+                <p className="font-heading font-semibold">{t}</p>
+                <p className="text-sm leading-relaxed text-petroleo/70">{d}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="max-w-3xl text-sm leading-relaxed text-petroleo/70">
+            A cais não vende dados do Google, não os usa para publicidade nem para treinar inteligência artificial, e não gera nem altera imagens com IA:
+            ela apenas organiza e entrega os arquivos produzidos pelo próprio profissional. Detalhes na{" "}
+            <Link href="/privacidade" className="underline">
+              Política de Privacidade
+            </Link>
+            .
+          </p>
+        </div>
       </section>
 
       {/* Planos */}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 
 export const metadata: Metadata = {
-  title: "Termos de Uso · cais.",
+  title: { absolute: "Termos de Uso · cais" },
   description: "Regras de uso da plataforma cais para videomakers e fotógrafos.",
 };
 
