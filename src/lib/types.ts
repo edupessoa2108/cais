@@ -75,8 +75,11 @@ export type MediaFile = {
   cover_path: string | null;
   featured: boolean;
   story_group_id: string | null;
+  chapter_id: string | null;
   position: number;
 };
+
+export type Chapter = { id: string; title: string; description: string | null; position: number };
 
 export type PresentationFormat = "feed" | "story" | "reel" | "highlight" | "other";
 export type StoryGroup = { id: string; title: string; cover_file_id: string | null; auto: boolean; position: number };

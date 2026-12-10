@@ -8,6 +8,7 @@ import { getAccessToken, GoogleAuthError } from "@/lib/google/auth";
 import { trashIfUploaded } from "@/lib/google/media";
 import { monthLabel } from "@/lib/google/folders";
 import { assignStoryGroups, reanalyzePending } from "@/lib/google/analyze";
+import { naturalCompare } from "@/lib/portal-labels";
 
 export type ProjectFormState = { error: string } | null;
 
@@ -44,20 +45,101 @@ export async function createProject(clientId: string, _: ProjectFormState, formD
 }
 
 const updateSchema = z.object({
+  title: z.string().trim().min(1, "Dê um título à entrega.").max(120),
   status: z.enum(["planning", "production", "review", "delivered", "approved"]),
-  published: z.enum(["on"]).optional(),
   delivery_date: z.string().transform((v) => v || null).pipe(z.iso.date().nullable()),
   description: z.string().trim().max(5000).transform((v) => v || null),
   presentation: z.enum(["", "social", "album", "files"]).transform((v) => v || null),
 });
 
-export async function updateProject(clientId: string, projectId: string, formData: FormData) {
+export type ActionResult = { error?: string; ok?: string };
+
+// A publicação tem ação própria (etapa "Publicar"): salvar os dados nunca tira a entrega do ar.
+export async function updateProject(clientId: string, projectId: string, _: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const parsed = updateSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return;
-  const { published, ...rest } = parsed.data;
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
   const supabase = await createClient();
-  await supabase.from("projects").update({ ...rest, published: published === "on" }).eq("id", projectId);
+  const { error } = await supabase.from("projects").update(parsed.data).eq("id", projectId);
+  if (error) return { error: "Não foi possível salvar." };
   revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
+  return { ok: "Informações salvas." };
+}
+
+export async function setPublished(clientId: string, projectId: string, published: boolean): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("projects").update({ published }).eq("id", projectId);
+  if (error) return { error: "Não foi possível alterar a publicação." };
+  revalidatePath(`/app/clientes/${clientId}`, "layout");
+  return { ok: published ? "Entrega publicada no portal." : "Entrega retirada do portal." };
+}
+
+// ---------- Capítulos ----------
+
+const chapterSchema = z.object({
+  title: z.string().trim().min(1, "Dê um título ao capítulo.").max(120),
+  description: z.string().trim().max(2000).transform((v) => v || null),
+});
+
+export async function createChapters(clientId: string, projectId: string, titles: string[]): Promise<ActionResult> {
+  const list = z.array(z.string().trim().min(1).max(120)).min(1).max(20).safeParse(titles);
+  if (!list.success) return { error: "Dê um título ao capítulo." };
+  const supabase = await createClient();
+  const { data: last } = await supabase.from("chapters").select("position").eq("project_id", projectId).order("position", { ascending: false }).limit(1).maybeSingle();
+  const start = (last?.position ?? -1) + 1;
+  const { error } = await supabase.from("chapters").insert(list.data.map((title, i) => ({ project_id: projectId, title, position: start + i })));
+  if (error) return { error: "Não foi possível criar o capítulo." };
+  revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
+  return { ok: list.data.length > 1 ? "Capítulos criados." : "Capítulo criado." };
+}
+
+export async function updateChapter(clientId: string, chapterId: string, _: ActionResult | null, formData: FormData): Promise<ActionResult> {
+  const parsed = chapterSchema.safeParse({ title: formData.get("title") ?? "", description: formData.get("description") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.from("chapters").update(parsed.data).eq("id", chapterId);
+  if (error) return { error: "Não foi possível salvar o capítulo." };
+  revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
+  return { ok: "Capítulo salvo." };
+}
+
+// Os materiais do capítulo voltam para "Sem capítulo" (nada é apagado).
+export async function deleteChapter(clientId: string, chapterId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("chapters").delete().eq("id", chapterId);
+  if (error) return { error: "Não foi possível excluir o capítulo." };
+  revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
+  return {};
+}
+
+export async function moveChapter(clientId: string, projectId: string, chapterId: string, dir: -1 | 1) {
+  const supabase = await createClient();
+  const { data: list } = await supabase.from("chapters").select("id").eq("project_id", projectId).order("position").order("created_at");
+  const order = (list ?? []).map((c) => c.id);
+  const idx = order.indexOf(chapterId);
+  if (idx < 0 || !order[idx + dir]) return;
+  [order[idx], order[idx + dir]] = [order[idx + dir], order[idx]];
+  await Promise.all(order.map((id, position) => supabase.from("chapters").update({ position }).eq("id", id)));
+  revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
+}
+
+/** Move um material para um capítulo (ou para "Sem capítulo"); ele entra no fim da lista. */
+export async function setMediaChapter(clientId: string, fileId: string, chapterId: string | null): Promise<ActionResult> {
+  if (chapterId !== null && !z.uuid().safeParse(chapterId).success) return { error: "Capítulo inválido." };
+  const supabase = await createClient();
+  const { data: file } = await supabase.from("media_files").select("project_id").eq("id", fileId).maybeSingle();
+  if (!file) return { error: "Arquivo não encontrado." };
+  if (chapterId) {
+    const { data: ch } = await supabase.from("chapters").select("project_id").eq("id", chapterId).maybeSingle();
+    if (ch?.project_id !== file.project_id) return { error: "Capítulo inválido." };
+  }
+  const { data: last } = await supabase.from("media_files").select("position").eq("project_id", file.project_id).order("position", { ascending: false }).limit(1).maybeSingle();
+  const { error } = await supabase
+    .from("media_files")
+    .update({ chapter_id: chapterId, position: (last?.position ?? 0) + 1 })
+    .eq("id", fileId);
+  if (error) return { error: "Não foi possível mover o material." };
+  revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
+  return {};
 }
 
 // Remove a entrega da plataforma. As pastas e arquivos no Drive são mantidos.
@@ -164,17 +246,27 @@ export async function updatePresentation(clientId: string, fileId: string, patch
   return {};
 }
 
-/** Troca a posição com o vizinho (ordem de exibição no portal). */
+/** Troca a posição com o vizinho do mesmo capítulo (ordem de exibição no portal). */
 export async function moveMedia(clientId: string, projectId: string, fileId: string, dir: -1 | 1) {
   const supabase = await createClient();
-  const { data: files } = await supabase.from("media_files").select("id, position").eq("project_id", projectId).order("position").order("created_at");
+  const { data: files } = await supabase
+    .from("media_files")
+    .select("id, name, position, chapter_id")
+    .eq("project_id", projectId)
+    .order("position")
+    .order("created_at");
   if (!files) return;
-  const idx = files.findIndex((f) => f.id === fileId);
-  const swap = files[idx + dir];
-  if (idx < 0 || !swap) return;
+  files.sort((a, b) => a.position - b.position || naturalCompare(a.name, b.name)); // mesma ordem da tela
+  const me = files.find((f) => f.id === fileId);
+  if (!me) return;
+  const siblings = files.filter((f) => f.chapter_id === me.chapter_id);
+  const swap = siblings[siblings.indexOf(me) + dir];
+  if (!swap) return;
   // Normaliza as posições (0..n) e troca as duas.
   const order = files.map((f) => f.id);
-  [order[idx], order[idx + dir]] = [order[idx + dir], order[idx]];
+  const idx = order.indexOf(me.id);
+  const other = order.indexOf(swap.id);
+  [order[idx], order[other]] = [order[other], order[idx]];
   await Promise.all(order.map((id, position) => supabase.from("media_files").update({ position }).eq("id", id)));
   revalidatePath(`/app/clientes/${clientId}/entregas`, "layout");
 }

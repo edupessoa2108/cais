@@ -21,21 +21,23 @@ type Props = {
   show: { feed: boolean; stories: boolean; reels: boolean };
 };
 
-const ratio = (i: SocialItem) => (i.width && i.height ? `${i.width} / ${i.height}` : i.kind === "video" ? "16 / 9" : "4 / 5");
-
 function FeedPost({ item, accent, onOpen }: { item: SocialItem; accent: string; onOpen: () => void }) {
+  // Sem dimensões salvas, mede a miniatura/vídeo no navegador em vez de presumir 16:9.
+  const [ratio, setRatio] = useState(item.width && item.height ? `${item.width} / ${item.height}` : "4 / 5");
+  const onDims = (w: number, h: number) => !(item.width && item.height) && setRatio(`${w} / ${h}`);
   return (
     <article className="overflow-hidden rounded-[22px] bg-white shadow-[0_1px_0_rgba(34,37,42,0.06)]">
       <header className="flex items-baseline justify-between gap-3 px-5 pb-3 pt-4">
         <p className="truncate text-sm font-medium">{item.projectTitle}</p>
         <time className="shrink-0 text-xs text-nevoa">{dateLabel(item.date)}</time>
       </header>
-      <div style={{ aspectRatio: ratio(item) }} className="max-h-[80vh] w-full bg-[#dfe2e6]">
+      {/* Vertical alto não é cortado: a largura diminui para caber em 80% da tela mantendo a proporção. */}
+      <div style={{ aspectRatio: ratio, width: `min(100%, calc(80vh * (${ratio})))` }} className="mx-auto bg-[#dfe2e6]">
         {item.kind === "video" ? (
-          <VideoBox item={item} accent={accent} className="size-full" />
+          <VideoBox item={item} accent={accent} className="size-full" onDims={onDims} />
         ) : (
           <button type="button" onClick={onOpen} className="block size-full" aria-label={`Ampliar ${item.title ?? item.name}`}>
-            <Img src={item.thumb} fallbackSrc={item.src} alt={item.title ?? item.name} className="size-full" />
+            <Img src={item.thumb} fallbackSrc={item.src} alt={item.title ?? item.name} className="size-full" onDims={onDims} />
           </button>
         )}
       </div>

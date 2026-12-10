@@ -75,14 +75,19 @@ export function sessionFingerprint(slug: string, passwordHash: string | null) {
 // --- URLs de mídia (temporárias) ---
 const MEDIA_TTL = 6 * 60 * 60;
 
-export function mediaUrl(fileId: string, opts: { download?: boolean; versionId?: string } = {}) {
-  const t = sign(opts.versionId ? { f: fileId, v: opts.versionId } : { f: fileId }, MEDIA_TTL);
+// `preview`: link gerado só para o dono na prévia ("Ver como o cliente"); serve arquivos de entrega ainda não publicada.
+export function mediaUrl(fileId: string, opts: { download?: boolean; versionId?: string; preview?: boolean } = {}) {
+  const t = sign({ f: fileId, ...(opts.versionId ? { v: opts.versionId } : {}), ...(opts.preview ? { pv: 1 } : {}) }, MEDIA_TTL);
   return `/api/portal/media/${fileId}?t=${t}${opts.download ? "&download=1" : ""}`;
 }
 
-export function thumbUrl(fileId: string) {
-  return `/api/portal/thumb/${fileId}?t=${sign({ f: fileId }, MEDIA_TTL)}`;
+export function thumbUrl(fileId: string, preview = false) {
+  return `/api/portal/thumb/${fileId}?t=${sign(preview ? { f: fileId, pv: 1 } : { f: fileId }, MEDIA_TTL)}`;
 }
+
+/** Token da prévia de uma entrega (válido por 2 h), criado no painel do dono. */
+export const previewToken = (projectId: string) => sign({ pp: projectId }, 2 * 60 * 60);
+export const isPreview = (token: string | null | undefined, projectId: string) => verify<{ pp: string }>(token)?.pp === projectId;
 
 export function zipUrl(projectId: string) {
   return `/api/portal/zip/${projectId}?t=${sign({ p: projectId }, MEDIA_TTL)}`;

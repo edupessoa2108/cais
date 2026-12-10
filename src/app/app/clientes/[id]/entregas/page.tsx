@@ -45,7 +45,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span>{PROJECT_STATUS_LABEL[p.status]}</span>
                   <span>{p.media_files[0]?.count ?? 0} arquivo(s)</span>
-                  <span>{p.published ? "Visível no portal" : "Oculto no portal"}</span>
+                  <span className={p.published ? "font-medium text-success" : ""}>{p.published ? "Publicada no portal" : "Rascunho (cliente não vê)"}</span>
                   {p.delivery_date && (
                     <span className="flex items-center gap-1">
                       <CalendarDays className="size-3" /> {formatDate(`${p.delivery_date}T12:00:00Z`)}

@@ -9,10 +9,10 @@ export const maxDuration = 300;
 // Entrega o arquivo original do Drive sem expor o Drive: o link é assinado e expira.
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/portal/media/[fileId]">) {
   const { fileId } = await ctx.params;
-  const claim = verify<{ f: string; v?: string }>(request.nextUrl.searchParams.get("t"));
+  const claim = verify<{ f: string; v?: string; pv?: number }>(request.nextUrl.searchParams.get("t"));
   if (claim?.f !== fileId) return new Response("Link expirado. Recarregue a página.", { status: 403 });
 
-  const file = await getServableFile(fileId, claim.v);
+  const file = await getServableFile(fileId, claim.v, claim.pv === 1);
   if (!file) return new Response("Arquivo indisponível.", { status: 404 });
 
   const result = await fetchFromDrive(file, request.headers.get("range"), !claim.v);

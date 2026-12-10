@@ -14,10 +14,10 @@ const imageHeaders = (type: string) => ({
 // Miniatura: gerada pelo Drive uma vez e guardada no bucket privado "thumbnails".
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/portal/thumb/[fileId]">) {
   const { fileId } = await ctx.params;
-  const claim = verify<{ f: string }>(request.nextUrl.searchParams.get("t"));
+  const claim = verify<{ f: string; pv?: number }>(request.nextUrl.searchParams.get("t"));
   if (claim?.f !== fileId) return new Response(null, { status: 403 });
 
-  const file = await getServableFile(fileId);
+  const file = await getServableFile(fileId, undefined, claim.pv === 1);
   if (!file) return new Response(null, { status: 404 });
 
   const admin = createAdminClient();

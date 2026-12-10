@@ -1,31 +1,33 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { z } from "zod";
 import { getClient } from "@/lib/data";
+import { getOwner } from "@/lib/auth";
 import { getGoogleConnection } from "@/lib/google/connection";
-import { PROJECT_STATUS_LABEL, type Feedback, type MediaFile, type MediaVersion, type Project, type StoryGroup } from "@/lib/types";
+import { getAccessToken } from "@/lib/google/auth";
+import { reanalyzePending } from "@/lib/google/analyze";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { previewToken, thumbUrl } from "@/lib/portal";
+import { naturalCompare } from "@/lib/portal-labels";
+import type { Chapter, Feedback, MediaFile, MediaVersion, Project, StoryGroup } from "@/lib/types";
 import { FORMAT_LABEL } from "@/lib/classify";
-import { createStoryGroup, deleteProject, deleteStoryGroup, reanalyzeProject, renameStoryGroup, updateProject } from "../actions";
+import { createStoryGroup, deleteProject, deleteStoryGroup, reanalyzeProject, renameStoryGroup } from "../actions";
 import { TaskPanel } from "@/components/task-panel";
 import { MediaList } from "./media-list";
 import { Uploader } from "./uploader";
+import { InfoForm, PublishPanel, Step, StepNav } from "./steps";
 
 async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entregas/[projectId]">["params"] }) {
   const { id, projectId } = await params;
   if (!z.uuid().safeParse(projectId).success) notFound();
-  const { supabase } = await getClient(id);
+  const { client, supabase } = await getClient(id);
 
-  const [{ data: project }, { data: files }, conn, { data: feedbacks }, { data: versions }, { data: groups }] = await Promise.all([
+  const [{ data: project }, { data: files }, conn, { data: feedbacks }, { data: versions }, { data: groups }, { data: chapters }, owner] = await Promise.all([
     supabase.from("projects").select("*").eq("id", projectId).eq("client_id", id).maybeSingle<Project>(),
-    supabase
-      .from("media_files")
-      .select("*")
-      .eq("project_id", projectId)
-      .order("position")
-      .order("created_at")
-      .returns<MediaFile[]>(),
+    supabase.from("media_files").select("*").eq("project_id", projectId).order("position").order("created_at").returns<MediaFile[]>(),
     getGoogleConnection(),
     supabase.from("feedbacks").select("*").eq("project_id", projectId).order("created_at").returns<Feedback[]>(),
     supabase
@@ -35,9 +37,32 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entre
       .order("version", { ascending: false })
       .returns<MediaVersion[]>(),
     supabase.from("story_groups").select("id, title, cover_file_id, auto, position").eq("project_id", projectId).order("position").returns<StoryGroup[]>(),
+    supabase.from("chapters").select("id, title, description, position").eq("project_id", projectId).order("position").order("created_at").returns<Chapter[]>(),
+    getOwner(),
   ]);
   if (!project) notFound();
-  const pendingAnalysis = (files ?? []).filter((f) => !f.width || (f.mime_type.startsWith("video/") && !f.duration_ms)).length;
+  const list = (files ?? []).sort((a, b) => a.position - b.position || naturalCompare(a.name, b.name));
+  const pendingAnalysis = list.filter((f) => !f.width || (f.mime_type.startsWith("video/") && !f.duration_ms)).length;
+
+  // Vídeos recém-enviados: o Drive informa dimensões/duração minutos depois. Relê em segundo plano
+  // (cliente admin, porque cookies não podem ser lidos dentro de `after`); a próxima visita já mostra.
+  if (pendingAnalysis && conn?.status === "connected" && owner) {
+    const userId = owner.userId;
+    after(async () => {
+      try {
+        await reanalyzePending(createAdminClient(), await getAccessToken(userId), projectId, 15);
+      } catch (e) {
+        console.error("[reanalyze:auto]", e instanceof Error ? e.message : "erro");
+      }
+    });
+  }
+
+  const thumbs = Object.fromEntries(list.map((f) => [f.id, `${thumbUrl(f.id, true)}&v=${f.version}`]));
+  const portalReady = client.portal_enabled && !!client.portal_slug;
+  const previewUrl = portalReady ? `/cliente/${client.portal_slug}/${projectId}?preview=${encodeURIComponent(previewToken(projectId))}` : null;
+  const chapterList = chapters ?? [];
+  const organized = list.length > 0 && (chapterList.length === 0 || list.every((f) => f.chapter_id));
+  const visibleCount = list.filter((f) => f.visible).length;
 
   return (
     <div className="space-y-6">
@@ -45,115 +70,133 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entre
         <ArrowLeft className="size-4" /> Entregas
       </Link>
 
-      <form
-        key={[project.status, project.published, project.delivery_date, project.description, project.presentation].join("|")}
-        action={updateProject.bind(null, id, projectId)}
-        className="space-y-4 rounded-xl border bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-semibold">{project.title}</h2>
-          {project.drive_folder_id && (
-            <a
-              href={`https://drive.google.com/drive/folders/${project.drive_folder_id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1.5 text-sm text-primary hover:underline"
-            >
-              Pasta no Drive <ExternalLink className="size-3.5" />
-            </a>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-2xl font-semibold">{project.title}</h2>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${project.published ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+              {project.published ? "Publicada no portal" : "Rascunho — o cliente ainda não vê"}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">Siga as etapas abaixo. Tudo é salvo na hora; o cliente só vê depois de publicar.</p>
+        </div>
+        {project.drive_folder_id && (
+          <a
+            href={`https://drive.google.com/drive/folders/${project.drive_folder_id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 text-sm text-primary hover:underline"
+          >
+            Pasta no Drive <ExternalLink className="size-3.5" />
+          </a>
+        )}
+      </div>
+
+      <StepNav
+        steps={[
+          { id: "etapa-info", label: "Informações", done: !!project.title },
+          { id: "etapa-materiais", label: "Materiais", done: list.length > 0 },
+          { id: "etapa-capitulos", label: "Capítulos", done: organized && chapterList.length > 0 },
+          { id: "etapa-publicar", label: "Publicar", done: project.published },
+        ]}
+      />
+
+      <Step n={1} id="etapa-info" title="Informações da entrega" hint="Título e descrição aparecem no topo da entrega, no portal do cliente." done={!!project.description}>
+        <InfoForm key={[project.title, project.description, project.status, project.delivery_date, project.presentation].join("|")} clientId={id} project={project} />
+      </Step>
+
+      <Step
+        n={2}
+        id="etapa-materiais"
+        title="Adicionar materiais"
+        hint="Envie do computador/celular ou escolha arquivos que já estão no seu Google Drive."
+        done={list.length > 0}
+      >
+        {conn?.status === "connected" ? (
+          <Uploader projectId={projectId} chapters={chapterList} />
+        ) : (
+          <Link href="/app/configuracoes" className="block rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            {conn ? "A conexão com o Google expirou. Reconecte" : "Conecte sua conta Google"} em Configurações para enviar ou escolher arquivos do Drive.
+          </Link>
+        )}
+      </Step>
+
+      <Step
+        n={3}
+        id="etapa-capitulos"
+        title="Organizar em capítulos"
+        hint="Opcional, mas recomendado: crie capítulos (ex: Introdução, Desenvolvimento, Resultado final) e coloque cada material no seu. Arraste ou use o seletor “Capítulo”. A ordem aqui é a ordem no portal."
+        done={organized && chapterList.length > 0}
+      >
+        <div className="space-y-4">
+          {pendingAnalysis > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/60 p-3 text-sm">
+              <span>
+                {pendingAnalysis} arquivo(s) ainda sem formato/duração confirmados pelo Drive. O portal já mede a proporção sozinho; a
+                atualização acontece automaticamente.
+              </span>
+              <form action={reanalyzeProject.bind(null, id, projectId)}>
+                <button className="rounded-lg border bg-white px-3 py-1.5 text-xs hover:bg-muted">Atualizar agora</button>
+              </form>
+            </div>
+          )}
+          <MediaList
+            files={list}
+            clientId={id}
+            projectId={projectId}
+            feedbacks={feedbacks ?? []}
+            versions={versions ?? []}
+            groups={groups ?? []}
+            chapters={chapterList}
+            thumbs={thumbs}
+          />
+          {list.length > 0 && (groups ?? []).length > 0 && (
+            <details className="rounded-xl border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">Avançado: grupos de Stories (modelo Social)</summary>
+              <div className="mt-3 space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  Organização automática:{" "}
+                  {(["feed", "story", "reel", "highlight", "other"] as const)
+                    .map((f) => [f, list.filter((x) => (x.manual_format ?? x.auto_format) === f).length] as const)
+                    .filter(([, n]) => n)
+                    .map(([f, n]) => `${n} ${FORMAT_LABEL[f]}`)
+                    .join(", ")}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(groups ?? []).map((g) => (
+                    <form key={g.id} action={renameStoryGroup.bind(null, id, g.id)} className="flex items-center gap-1 rounded-lg border px-1">
+                      <input name="title" defaultValue={g.title} maxLength={60} className="h-7 w-32 bg-transparent px-1 text-xs" aria-label="Nome do grupo" />
+                      <button className="text-xs text-primary">Salvar</button>
+                      <button formAction={deleteStoryGroup.bind(null, id, g.id)} className="px-1 text-xs text-destructive" aria-label={`Excluir grupo ${g.title}`}>
+                        ×
+                      </button>
+                    </form>
+                  ))}
+                  <form action={createStoryGroup.bind(null, id, projectId)} className="flex items-center gap-1">
+                    <input name="title" required maxLength={60} placeholder="Novo grupo" className="h-7 rounded-lg border px-2 text-xs" />
+                    <button className="rounded-lg border px-2 py-1 text-xs hover:bg-muted">Criar</button>
+                  </form>
+                </div>
+              </div>
+            </details>
           )}
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <label className="space-y-1.5 text-sm">
-            <span className="font-medium">Status</span>
-            <select name="status" defaultValue={project.status} className="h-10 w-full rounded-lg border bg-white px-3">
-              {Object.entries(PROJECT_STATUS_LABEL).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1.5 text-sm">
-            <span className="font-medium">Data de entrega</span>
-            <input name="delivery_date" type="date" defaultValue={project.delivery_date ?? ""} className="h-10 w-full rounded-lg border px-3" />
-          </label>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm">
-            <input name="published" type="checkbox" defaultChecked={project.published} className="size-4 accent-sunset" />
-            Mostrar no portal do cliente
-          </label>
-        </div>
-        <label className="block space-y-1.5 text-sm">
-          <span className="font-medium">Apresentação desta entrega no portal</span>
-          <select name="presentation" defaultValue={project.presentation ?? ""} className="h-10 w-full rounded-lg border bg-white px-3 sm:w-80">
-            <option value="">Igual ao portal do cliente</option>
-            <option value="social">Social (Stories, Feed e Reels)</option>
-            <option value="album">Álbum / Evento</option>
-            <option value="files">Só arquivos para avaliar e baixar</option>
-          </select>
-        </label>
-        <label className="block space-y-1.5 text-sm">
-          <span className="font-medium">Descrição (aparece no portal)</span>
-          <textarea name="description" rows={2} maxLength={5000} defaultValue={project.description ?? ""} className="w-full rounded-lg border p-3" />
-        </label>
-        <div className="flex flex-wrap justify-between gap-2">
-          <button className="rounded-xl bg-petroleo px-4 py-2 text-sm font-medium text-white">Salvar</button>
-          <button
-            formAction={deleteProject.bind(null, id, projectId)}
-            className="rounded-xl px-4 py-2 text-sm text-destructive hover:bg-red-50"
-          >
-            Excluir entrega (os arquivos continuam no Drive)
-          </button>
-        </div>
-      </form>
+      </Step>
 
-      {conn?.status === "connected" ? (
-        <Uploader projectId={projectId} />
-      ) : (
-        <Link href="/app/configuracoes" className="block rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          {conn ? "Reconecte sua conta Google" : "Conecte sua conta Google"} em Configurações para enviar arquivos.
-        </Link>
-      )}
-
-      {(files ?? []).length > 0 && (
-        <section className="space-y-3 rounded-xl border bg-white p-4 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p>
-              <span className="font-medium">Organização automática:</span>{" "}
-              {(["feed", "story", "reel", "highlight", "other"] as const)
-                .map((f) => [f, (files ?? []).filter((x) => (x.manual_format ?? x.auto_format) === f).length] as const)
-                .filter(([, n]) => n)
-                .map(([f, n]) => `${n} ${FORMAT_LABEL[f]}`)
-                .join(", ")}
-            </p>
-            {pendingAnalysis > 0 && (
-              <form action={reanalyzeProject.bind(null, id, projectId)}>
-                <button className="rounded-lg border px-3 py-1.5 text-xs hover:bg-muted" title="O Drive leva alguns minutos para processar vídeos">
-                  Reanalisar {pendingAnalysis} arquivo(s) no Drive
-                </button>
-              </form>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium">Grupos de Stories:</span>
-            {(groups ?? []).map((g) => (
-              <form key={g.id} action={renameStoryGroup.bind(null, id, g.id)} className="flex items-center gap-1 rounded-lg border px-1">
-                <input name="title" defaultValue={g.title} maxLength={60} className="h-7 w-32 bg-transparent px-1 text-xs" aria-label="Nome do grupo" />
-                <button className="text-xs text-primary">Salvar</button>
-                <button formAction={deleteStoryGroup.bind(null, id, g.id)} className="px-1 text-xs text-destructive" aria-label={`Excluir grupo ${g.title}`}>
-                  ×
-                </button>
-              </form>
-            ))}
-            <form action={createStoryGroup.bind(null, id, projectId)} className="flex items-center gap-1">
-              <input name="title" required maxLength={60} placeholder="Novo grupo (ex: Bastidores)" className="h-7 rounded-lg border px-2 text-xs" />
-              <button className="rounded-lg border px-2 py-1 text-xs hover:bg-muted">Criar</button>
-            </form>
-          </div>
-          <p className="text-xs text-muted-foreground">Clique no ícone de histórico de um arquivo para mudar formato, capa, título, destaque, ordem ou grupo.</p>
-        </section>
-      )}
-
-      <MediaList files={files ?? []} clientId={id} projectId={projectId} feedbacks={feedbacks ?? []} versions={versions ?? []} groups={groups ?? []} />
+      <Step n={4} id="etapa-publicar" title="Revisar e publicar" hint="Confira como o cliente vai ver e publique quando estiver tudo certo." done={project.published}>
+        <PublishPanel
+          clientId={id}
+          projectId={projectId}
+          published={project.published}
+          previewUrl={previewUrl}
+          checks={[
+            { label: "Título da entrega definido", ok: !!project.title },
+            { label: `Materiais adicionados (${visibleCount} visível(is) no portal)`, ok: visibleCount > 0 },
+            { label: chapterList.length ? "Todos os materiais estão em capítulos" : "Materiais organizados em capítulos", ok: organized && chapterList.length > 0, optional: true },
+            { label: portalReady ? "Portal do cliente ativo" : "Portal do cliente ativo — ative na aba “Portal do cliente”", ok: portalReady },
+          ]}
+        />
+      </Step>
 
       <div className="flex flex-wrap gap-2">
         <Link href={`/app/agenda/evento?cliente=${id}&projeto=${projectId}`} className="rounded-lg border bg-white px-3 py-1.5 text-sm hover:bg-muted">
@@ -164,6 +207,10 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entre
         </Link>
       </div>
       <TaskPanel filter={{ client_id: id, project_id: projectId }} title="Tarefas do projeto" showLinks={false} />
+
+      <form action={deleteProject.bind(null, id, projectId)} className="border-t pt-4">
+        <button className="rounded-xl px-4 py-2 text-sm text-destructive hover:bg-red-50">Excluir entrega (os arquivos continuam no Drive)</button>
+      </form>
     </div>
   );
 }

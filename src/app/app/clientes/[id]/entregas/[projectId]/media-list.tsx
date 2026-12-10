@@ -1,14 +1,30 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Eye, EyeOff, ExternalLink, FileVideo, History, Image as ImageIcon, Trash2, Upload, Wrench } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  FileVideo,
+  GripVertical,
+  History,
+  Image as ImageIcon,
+  Plus,
+  Trash2,
+  Upload,
+  Wrench,
+} from "lucide-react";
 import { uploadToDrive } from "@/lib/drive-upload";
 import {
   CATEGORY_LABEL,
   FEEDBACK_LABEL,
   REVIEW_LABEL,
   REVIEW_STYLE,
+  type Chapter,
   type Feedback,
   type MediaCategory,
   type MediaFile,
@@ -17,7 +33,18 @@ import {
 } from "@/lib/types";
 import { FORMAT_LABEL } from "@/lib/classify";
 import { PresentationEditor } from "./presentation-editor";
-import { deleteMedia, markInRevision, replyFeedback, updateMedia } from "../actions";
+import {
+  createChapters,
+  deleteChapter,
+  deleteMedia,
+  markInRevision,
+  moveChapter,
+  replyFeedback,
+  setMediaChapter,
+  updateChapter,
+  updateMedia,
+  type ActionResult,
+} from "../actions";
 
 const fmt = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(iso));
@@ -82,16 +109,35 @@ function formatSize(bytes: number | null) {
   return `${v.toFixed(u ? 1 : 0)} ${units[u]}`;
 }
 
-type RowProps = { file: MediaFile; clientId: string; projectId: string; history: Feedback[]; versions: MediaVersion[]; groups: StoryGroup[] };
+type RowProps = {
+  file: MediaFile;
+  index: number;
+  clientId: string;
+  projectId: string;
+  history: Feedback[];
+  versions: MediaVersion[];
+  groups: StoryGroup[];
+  chapters: Chapter[];
+  thumb?: string;
+};
 
-function Row({ file, clientId, projectId, history, versions, groups }: RowProps) {
+function orientationLabel(f: MediaFile) {
+  if (!f.width || !f.height) return null;
+  const r = f.width / f.height;
+  return r < 0.9 ? "Vertical" : r > 1.1 ? "Horizontal" : "Quadrado";
+}
+
+function Row({ file, index, clientId, projectId, history, versions, groups, chapters, thumb }: RowProps) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   const unread = history.filter((h) => !h.read_at).length;
   const [open, setOpen] = useState(unread > 0);
+  const [thumbOk, setThumbOk] = useState(true);
   const replaceInput = useRef<HTMLInputElement>(null);
   const Icon = file.mime_type.startsWith("video/") ? FileVideo : ImageIcon;
+  const label = `${file.mime_type.startsWith("video/") ? "Vídeo" : "Foto"} ${String(index + 1).padStart(2, "0")}`;
+  const orientation = orientationLabel(file);
 
   async function replace(f: File | undefined) {
     if (!f) return;
@@ -111,11 +157,32 @@ function Row({ file, clientId, projectId, history, versions, groups }: RowProps)
   }
 
   return (
-    <li className={`flex flex-wrap items-center gap-3 rounded-xl border bg-white p-3 ${pending ? "opacity-60" : ""}`}>
-      <Icon className="size-5 shrink-0 text-muted-foreground" />
+    <li
+      // Com o editor aberto, arrastar atrapalharia a seleção de texto nos campos.
+      draggable={!open}
+      onDragStart={(e) => {
+        e.dataTransfer.setData("text/cais-file", file.id);
+        e.dataTransfer.effectAllowed = "move";
+      }}
+      className={`flex flex-wrap items-center gap-3 rounded-xl border bg-white p-3 ${pending ? "opacity-60" : ""}`}
+    >
+      <GripVertical className="hidden size-4 shrink-0 cursor-grab text-muted-foreground sm:block" aria-hidden />
+      <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+        {thumb && thumbOk ? (
+          // eslint-disable-next-line @next/next/no-img-element -- URL assinada e temporária
+          <img src={thumb} alt="" loading="lazy" onError={() => setThumbOk(false)} className="size-full object-cover" />
+        ) : (
+          <Icon className="size-5 text-muted-foreground" />
+        )}
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{file.name}</p>
+        <p className="truncate text-sm font-medium">
+          <span className="text-muted-foreground">{label} · </span>
+          {file.title || file.name}
+        </p>
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {orientation && <span className="rounded-full bg-accent px-2 py-0.5 text-accent-foreground">{orientation}</span>}
+          {file.title && <span className="truncate">{file.name}</span>}
           <span className={`rounded-full px-2 py-0.5 font-medium ${REVIEW_STYLE[file.review_status]}`}>{REVIEW_LABEL[file.review_status]}</span>
           <span className="rounded-full bg-muted px-2 py-0.5">
             {FORMAT_LABEL[file.manual_format ?? file.auto_format]}
@@ -132,6 +199,25 @@ function Row({ file, clientId, projectId, history, versions, groups }: RowProps)
           {msg && <span className="text-foreground">{msg}</span>}
         </p>
       </div>
+      <select
+        value={file.chapter_id ?? ""}
+        disabled={pending}
+        onChange={(e) =>
+          start(async () => {
+            const r = await setMediaChapter(clientId, file.id, e.target.value || null);
+            if (r.error) setMsg(r.error);
+          })
+        }
+        className="h-8 max-w-44 rounded-lg border bg-white px-2 text-xs"
+        aria-label="Capítulo"
+      >
+        <option value="">Sem capítulo</option>
+        {chapters.map((c, i) => (
+          <option key={c.id} value={c.id}>
+            Cap. {String(i + 1).padStart(2, "0")} — {c.title}
+          </option>
+        ))}
+      </select>
       <select
         value={file.category}
         disabled={pending}
@@ -165,11 +251,12 @@ function Row({ file, clientId, projectId, history, versions, groups }: RowProps)
         </a>
         <button
           type="button"
-          title={`Histórico${unread ? ` (${unread} novo)` : ""}`}
+          title="Título, legenda, ordem, capa e histórico"
           onClick={() => setOpen(!open)}
-          className="relative rounded-lg p-2 hover:bg-muted"
+          className="relative flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs hover:bg-muted"
+          aria-expanded={open}
         >
-          <History className="size-4" />
+          <History className="size-4" /> <span className="hidden sm:inline">Editar</span>
           {unread > 0 && <span className="absolute right-1 top-1 size-2 rounded-full bg-sunset" />}
         </button>
         {file.review_status === "changes_requested" && (
@@ -205,37 +292,184 @@ function Row({ file, clientId, projectId, history, versions, groups }: RowProps)
   );
 }
 
-export function MediaList({
-  files,
-  clientId,
-  projectId,
-  feedbacks,
-  versions,
-  groups,
-}: {
+type ListProps = {
   files: MediaFile[];
   clientId: string;
   projectId: string;
   feedbacks: Feedback[];
   versions: MediaVersion[];
   groups: StoryGroup[];
-}) {
-  if (!files.length) {
-    return <p className="rounded-xl border border-dashed bg-white p-8 text-center text-sm text-muted-foreground">Nenhum arquivo nesta entrega ainda.</p>;
-  }
+  chapters: Chapter[];
+  thumbs: Record<string, string>;
+};
+
+function ChapterHeader({ chapter, index, total, clientId, projectId }: { chapter: Chapter; index: number; total: number; clientId: string; projectId: string }) {
+  const [state, action, saving] = useActionState(updateChapter.bind(null, clientId, chapter.id), null);
+  const [pending, start] = useTransition();
   return (
+    <form action={action} className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-petroleo px-2.5 py-1 text-xs font-semibold text-white">Capítulo {String(index + 1).padStart(2, "0")}</span>
+        <input
+          name="title"
+          required
+          maxLength={120}
+          defaultValue={chapter.title}
+          aria-label="Título do capítulo"
+          className="h-9 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm font-medium"
+        />
+        <div className="flex items-center gap-1">
+          <button type="button" disabled={pending || index === 0} title="Subir capítulo" onClick={() => start(() => moveChapter(clientId, projectId, chapter.id, -1))} className="rounded-lg border p-2 disabled:opacity-40">
+            <ArrowUp className="size-3.5" />
+          </button>
+          <button type="button" disabled={pending || index === total - 1} title="Descer capítulo" onClick={() => start(() => moveChapter(clientId, projectId, chapter.id, 1))} className="rounded-lg border p-2 disabled:opacity-40">
+            <ArrowDown className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            title="Excluir capítulo (os materiais voltam para Sem capítulo)"
+            onClick={() => start(async () => void (await deleteChapter(clientId, chapter.id)))}
+            className="rounded-lg border p-2 text-destructive hover:bg-red-50"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          name="description"
+          maxLength={2000}
+          defaultValue={chapter.description ?? ""}
+          placeholder="Descrição do capítulo (opcional)"
+          aria-label="Descrição do capítulo"
+          className="h-9 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm"
+        />
+        <button disabled={saving} className="h-9 rounded-lg bg-petroleo px-3 text-xs font-medium text-white disabled:opacity-60">
+          {saving ? "Salvando..." : "Salvar"}
+        </button>
+        {state && <span className={`text-xs ${state.error ? "text-destructive" : "text-success"}`}>{state.error ?? state.ok}</span>}
+      </div>
+    </form>
+  );
+}
+
+/** Área que recebe materiais arrastados (o seletor "Capítulo" de cada item faz o mesmo no celular). */
+function DropZone({ clientId, chapterId, children, highlight }: { clientId: string; chapterId: string | null; children: React.ReactNode; highlight?: boolean }) {
+  const [over, setOver] = useState(false);
+  const [pending, start] = useTransition();
+  return (
+    <div
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("text/cais-file")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const id = e.dataTransfer.getData("text/cais-file");
+        if (id) start(async () => void (await setMediaChapter(clientId, id, chapterId)));
+      }}
+      className={`space-y-3 rounded-2xl border p-3 transition sm:p-4 ${over ? "border-sunset bg-sunset/5" : highlight ? "border-dashed bg-muted/40" : "bg-muted/20"} ${pending ? "opacity-60" : ""}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+const SUGGESTED = ["Introdução", "Desenvolvimento", "Resultado final"];
+
+function NewChapter({ clientId, projectId, empty }: { clientId: string; projectId: string; empty: boolean }) {
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<ActionResult | null>(null);
+  const [title, setTitle] = useState("");
+  const create = (titles: string[]) =>
+    start(async () => {
+      const r = await createChapters(clientId, projectId, titles);
+      setMsg(r);
+      if (!r.error) setTitle("");
+    });
+  return (
+    <div className="space-y-2">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (title.trim()) create([title.trim()]);
+        }}
+        className="flex flex-wrap gap-2"
+      >
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={120}
+          placeholder="Nome do novo capítulo (ex: Bastidores)"
+          aria-label="Nome do novo capítulo"
+          className="h-10 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm"
+        />
+        <button disabled={pending || !title.trim()} className="flex items-center gap-1.5 rounded-lg bg-petroleo px-4 text-sm font-medium text-white disabled:opacity-50">
+          <Plus className="size-4" /> Criar capítulo
+        </button>
+      </form>
+      {empty && (
+        <button type="button" disabled={pending} onClick={() => create(SUGGESTED)} className="text-sm text-primary underline-offset-4 hover:underline">
+          Começar com a estrutura sugerida: {SUGGESTED.join(" · ")}
+        </button>
+      )}
+      {msg && <p className={`text-xs ${msg.error ? "text-destructive" : "text-success"}`}>{msg.error ?? msg.ok}</p>}
+    </div>
+  );
+}
+
+export function MediaList({ files, clientId, projectId, feedbacks, versions, groups, chapters, thumbs }: ListProps) {
+  const rows = (list: MediaFile[]) => (
     <ul className="space-y-2">
-      {files.map((f) => (
+      {list.map((f, i) => (
         <Row
           key={f.id}
           file={f}
+          index={i}
           clientId={clientId}
           projectId={projectId}
           history={feedbacks.filter((h) => h.file_id === f.id)}
           versions={versions.filter((v) => v.file_id === f.id)}
           groups={groups}
+          chapters={chapters}
+          thumb={thumbs[f.id]}
         />
       ))}
     </ul>
+  );
+  const loose = files.filter((f) => !f.chapter_id || !chapters.some((c) => c.id === f.chapter_id));
+
+  return (
+    <div className="space-y-4">
+      <NewChapter clientId={clientId} projectId={projectId} empty={!chapters.length} />
+      {chapters.map((c, i) => {
+        const list = files.filter((f) => f.chapter_id === c.id);
+        return (
+          <DropZone key={c.id} clientId={clientId} chapterId={c.id}>
+            <ChapterHeader chapter={c} index={i} total={chapters.length} clientId={clientId} projectId={projectId} />
+            {list.length ? (
+              rows(list)
+            ) : (
+              <p className="rounded-xl border border-dashed bg-white p-4 text-center text-sm text-muted-foreground">
+                Arraste materiais para cá ou escolha este capítulo no seletor de cada material.
+              </p>
+            )}
+          </DropZone>
+        );
+      })}
+      {(loose.length > 0 || !chapters.length) && (
+        <DropZone clientId={clientId} chapterId={null} highlight={chapters.length > 0}>
+          <p className="text-sm font-medium">
+            {chapters.length ? "Sem capítulo" : "Materiais da entrega"}
+            {chapters.length > 0 && <span className="font-normal text-muted-foreground"> — aparecem no fim, em “Outros materiais”</span>}
+          </p>
+          {loose.length ? rows(loose) : <p className="text-sm text-muted-foreground">Nenhum arquivo nesta entrega ainda. Adicione na etapa 2.</p>}
+        </DropZone>
+      )}
+    </div>
   );
 }

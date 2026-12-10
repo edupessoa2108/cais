@@ -6,8 +6,8 @@ import { connection } from "next/server";
 import { CalendarDays, Images } from "lucide-react";
 import { formatDate } from "@/lib/format";
 import { thumbUrl } from "@/lib/portal";
-import { getPortalClient, getPortalProjects, getPortalStoryGroups, hasPortalAccess, type PortalProject } from "@/lib/portal-data";
-import { buildSocial } from "@/lib/portal-media";
+import { getPortalChapters, getPortalClient, getPortalProjects, getPortalStoryGroups, hasPortalAccess, type PortalProject } from "@/lib/portal-data";
+import { buildSections, buildSocial } from "@/lib/portal-media";
 import { unlockPortal } from "./actions";
 import { Album } from "./album";
 import { PasswordGate } from "./password-gate";
@@ -75,16 +75,21 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
   const empty = <p className="rounded-[22px] bg-white p-10 text-center text-nevoa">Os conteúdos aparecem aqui assim que forem publicados.</p>;
 
   if (template === "album") {
+    const allChapters = await getPortalChapters(projects.map((p) => p.id));
     const chapters = projects
       .slice()
       .reverse()
-      .map((p) => ({
-        id: p.id,
-        title: p.title,
-        description: p.description,
-        date: p.delivery_date ? `${p.delivery_date}T12:00:00Z` : null,
-        items: buildSocial([p], []).all,
-      }));
+      .map((p) => {
+        const items = buildSocial([p], []).all;
+        return {
+          id: p.id,
+          title: p.title,
+          description: p.description,
+          date: p.delivery_date ? `${p.delivery_date}T12:00:00Z` : null,
+          items,
+          sections: buildSections(items, allChapters.filter((c) => c.project_id === p.id)),
+        };
+      });
     return (
       <PortalShell client={client} hero="full">
         <div className="space-y-16">

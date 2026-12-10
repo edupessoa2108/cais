@@ -25,7 +25,13 @@ export function NewProjectForm({
 
   return (
     <form action={formAction} className="space-y-4 rounded-xl border bg-white p-4">
-      <p className="font-heading font-semibold">Nova entrega</p>
+      <div className="space-y-1">
+        <p className="font-heading font-semibold">Nova entrega</p>
+        <p className="text-sm text-muted-foreground">
+          Dê um nome e crie. Na próxima tela você adiciona os materiais (do computador ou do Google Drive), organiza em capítulos,
+          confere como o cliente vai ver e publica.
+        </p>
+      </div>
       <div className="flex flex-wrap gap-2">
         {KINDS.map((k) => (
           <label

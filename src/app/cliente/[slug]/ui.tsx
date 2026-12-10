@@ -6,9 +6,15 @@ import type { SocialItem } from "@/lib/portal-media";
 import { cn } from "@/lib/utils";
 
 /** Imagem com skeleton enquanto carrega e fallback quando a miniatura ainda não existe. */
-export function Img({ src, alt, className, fallbackSrc }: { src: string; alt: string; className?: string; fallbackSrc?: string }) {
+type Dims = (width: number, height: number) => void;
+
+export function Img({ src, alt, className, fallbackSrc, onDims }: { src: string; alt: string; className?: string; fallbackSrc?: string; onDims?: Dims }) {
   const [current, setCurrent] = useState(src);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  const loaded = (el: HTMLImageElement) => {
+    setState("ok");
+    if (el.naturalWidth && el.naturalHeight) onDims?.(el.naturalWidth, el.naturalHeight);
+  };
   return (
     <span className={cn("relative block overflow-hidden bg-[#dfe2e6]", className)}>
       {state === "loading" && <span className="absolute inset-0 animate-pulse bg-[#d6dade]" />}
@@ -21,9 +27,9 @@ export function Img({ src, alt, className, fallbackSrc }: { src: string; alt: st
           decoding="async"
           // Em conexões rápidas a imagem termina antes do React assumir a página e o onLoad se perde.
           ref={(el) => {
-            if (el?.complete && el.naturalWidth > 0) setState("ok");
+            if (el?.complete && el.naturalWidth > 0) loaded(el);
           }}
-          onLoad={() => setState("ok")}
+          onLoad={(e) => loaded(e.currentTarget)}
           onError={() => (fallbackSrc && current !== fallbackSrc ? setCurrent(fallbackSrc) : setState("error"))}
           className={cn("size-full object-cover transition-opacity duration-300", state === "ok" ? "opacity-100" : "opacity-0")}
         />
@@ -37,7 +43,7 @@ export function Img({ src, alt, className, fallbackSrc }: { src: string; alt: st
 }
 
 /** Vídeo sob demanda: mostra a capa e só busca o vídeo quando o cliente toca em reproduzir. */
-export function VideoBox({ item, className, accent }: { item: SocialItem; className?: string; accent: string }) {
+export function VideoBox({ item, className, accent, onDims }: { item: SocialItem; className?: string; accent: string; onDims?: Dims }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -53,7 +59,7 @@ export function VideoBox({ item, className, accent }: { item: SocialItem; classN
   if (!playing) {
     return (
       <button type="button" onClick={() => setPlaying(true)} className={cn("group relative block w-full", className)} aria-label={`Assistir ${item.title ?? item.name}`}>
-        <Img src={item.thumb} alt="" className="size-full" />
+        <Img src={item.thumb} alt="" className="size-full" onDims={onDims} />
         <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition group-hover:bg-black/20">
           <span className="flex size-16 items-center justify-center rounded-full bg-white/90 shadow-lg">
             <Play className="ml-1 size-7 fill-grafite text-grafite" />
@@ -73,6 +79,8 @@ export function VideoBox({ item, className, accent }: { item: SocialItem; classN
       autoPlay
       playsInline
       preload="metadata"
+      // A proporção real do vídeo (já com a rotação do celular aplicada) corrige o quadro durante a reprodução.
+      onLoadedMetadata={(e) => e.currentTarget.videoWidth && onDims?.(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
       onError={() => setFailed(true)}
       className={cn("w-full bg-black object-contain", className)}
     />

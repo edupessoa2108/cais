@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { portalCookie, sessionFingerprint, verify } from "@/lib/portal";
 import type { Feedback, MediaFile, MediaVersion, Project } from "@/lib/types";
+import { naturalCompare } from "@/lib/portal-labels";
 
 export type PortalClient = {
   id: string;
@@ -56,14 +57,29 @@ export type PortalFile = Pick<
   cover_path: string | null;
   featured: boolean;
   story_group_id: string | null;
+  chapter_id: string | null;
 };
 
-export type PortalProject = Pick<Project, "id" | "kind" | "title" | "description" | "period_month" | "delivery_date" | "status"> & {
+export type PortalProject = Pick<Project, "id" | "kind" | "title" | "description" | "period_month" | "delivery_date" | "status" | "published"> & {
   presentation: "social" | "album" | "files" | null;
   files: PortalFile[];
 };
 
 export type PortalStoryGroup = { id: string; project_id: string; title: string; cover_file_id: string | null; position: number };
+export type PortalChapter = { id: string; project_id: string; title: string; description: string | null; position: number };
+
+/** Capítulos das entregas, na ordem definida pelo profissional. */
+export async function getPortalChapters(projectIds: string[]) {
+  if (!projectIds.length) return [];
+  const { data } = await createAdminClient()
+    .from("chapters")
+    .select("id, project_id, title, description, position")
+    .in("project_id", projectIds)
+    .order("position")
+    .order("created_at")
+    .returns<PortalChapter[]>();
+  return data ?? [];
+}
 
 /** Grupos de Stories das entregas publicadas. */
 export async function getPortalStoryGroups(projectIds: string[]) {
@@ -106,14 +122,16 @@ type RawFile = Omit<PortalFile, "format"> & {
 };
 type RawProject = Omit<PortalProject, "files"> & { files: RawFile[] };
 
-export async function getPortalProjects(clientId: string): Promise<PortalProject[]> {
-  const { data } = await createAdminClient()
+/** Entregas publicadas. `previewProjectId` inclui também essa entrega (prévia do dono, mesmo sem publicar). */
+export async function getPortalProjects(clientId: string, previewProjectId?: string): Promise<PortalProject[]> {
+  const query = createAdminClient()
     .from("projects")
     .select(
-      "id, kind, title, description, period_month, delivery_date, status, presentation, files:media_files(id, name, mime_type, size_bytes, category, created_at, review_status, version, visible, status, position, width, height, duration_ms, drive_created_at, auto_format, manual_format, title, caption, cover_path, featured, story_group_id)",
+      "id, kind, title, description, period_month, delivery_date, status, published, presentation, files:media_files(id, name, mime_type, size_bytes, category, created_at, review_status, version, visible, status, position, width, height, duration_ms, drive_created_at, auto_format, manual_format, title, caption, cover_path, featured, story_group_id, chapter_id)",
     )
-    .eq("client_id", clientId)
-    .eq("published", true)
+    .eq("client_id", clientId);
+  const preview = previewProjectId && /^[0-9a-f-]{36}$/.test(previewProjectId) ? previewProjectId : null;
+  const { data } = await (preview ? query.or(`published.eq.true,id.eq.${preview}`) : query.eq("published", true))
     .order("period_month", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .returns<RawProject[]>();
@@ -122,7 +140,8 @@ export async function getPortalProjects(clientId: string): Promise<PortalProject
     ...p,
     files: p.files
       .filter((f) => f.visible && f.status === "active")
-      .sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at))
+      // Empate de posição (entregas antigas): ordem natural do nome ("2.mp4" antes de "10.mp4").
+      .sort((a, b) => a.position - b.position || naturalCompare(a.name, b.name) || a.created_at.localeCompare(b.created_at))
       // Só campos de apresentação: o formato efetivo é o manual (se houver) ou o automático.
       .map((f) => ({
         id: f.id,
@@ -143,12 +162,13 @@ export async function getPortalProjects(clientId: string): Promise<PortalProject
         cover_path: f.cover_path,
         featured: f.featured,
         story_group_id: f.story_group_id,
+        chapter_id: f.chapter_id,
       })),
   }));
 }
 
 /** Valida que um arquivo (ou uma versão anterior dele) pode ser servido no portal. */
-export async function getServableFile(fileId: string, versionId?: string) {
+export async function getServableFile(fileId: string, versionId?: string, preview = false) {
   const admin = createAdminClient();
   const { data } = await admin
     .from("media_files")
@@ -167,7 +187,7 @@ export async function getServableFile(fileId: string, versionId?: string) {
       cover_path: string | null;
       projects: { published: boolean; clients: { portal_enabled: boolean } };
     }>();
-  if (!data || !data.visible || data.status !== "active" || !data.projects.published || !data.projects.clients.portal_enabled) {
+  if (!data || !data.visible || data.status !== "active" || (!data.projects.published && !preview) || !data.projects.clients.portal_enabled) {
     return null;
   }
   if (!versionId) return data;

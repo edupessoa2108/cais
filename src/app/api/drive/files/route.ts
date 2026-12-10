@@ -30,6 +30,7 @@ const bodySchema = z.object({
     .min(1)
     .max(50),
   versionOf: z.uuid().optional(),
+  chapterId: z.uuid().optional(),
 });
 
 function guessCategory(mime: string): MediaCategory {
@@ -112,15 +113,24 @@ export async function POST(request: Request) {
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError("Dados inválidos.", 400);
-  const { projectId, source, files, versionOf } = parsed.data;
+  const { projectId, source, files, versionOf, chapterId } = parsed.data;
   if (versionOf && files.length !== 1) return jsonError("Envie um arquivo por vez como nova versão.", 400);
 
-  const { data: project } = await owner.supabase
-    .from("projects")
-    .select("id, client_id, drive_folder_id")
-    .eq("id", projectId)
-    .maybeSingle<{ id: string; client_id: string; drive_folder_id: string | null }>();
+  const [{ data: project }, { data: chapter }, { data: last }] = await Promise.all([
+    owner.supabase
+      .from("projects")
+      .select("id, client_id, drive_folder_id")
+      .eq("id", projectId)
+      .maybeSingle<{ id: string; client_id: string; drive_folder_id: string | null }>(),
+    chapterId
+      ? owner.supabase.from("chapters").select("id").eq("id", chapterId).eq("project_id", projectId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    owner.supabase.from("media_files").select("position").eq("project_id", projectId).order("position", { ascending: false }).limit(1).maybeSingle(),
+  ]);
   if (!project) return jsonError("Entrega não encontrada.", 404);
+  if (chapterId && !chapter) return jsonError("Capítulo não encontrado.", 400);
+  // Novos arquivos entram no fim, na ordem em que foram escolhidos.
+  const nextPosition = (last?.position ?? -1) + 1;
 
   try {
     const token = await getAccessToken(owner.userId);
@@ -146,6 +156,8 @@ export async function POST(request: Request) {
         source,
         status: "active",
         source_folder: await folderName(token, meta.parents?.[0]),
+        position: nextPosition + rows.length,
+        ...(chapterId ? { chapter_id: chapterId } : {}),
         ...factsFrom(meta, cat, f.meta),
       });
     }
