@@ -175,20 +175,23 @@ function JustifiedGallery({
 }
 
 /** Tamanho que cabe na tela mantendo a proporção do material. */
+// Calculado no próprio render (o visualizador só abre no navegador): o player já nasce no tamanho certo,
+// sem o quadro inicial 0×0 que quebra o player do Google Drive no celular.
 function useFit(ratio: number, reserveRight: number) {
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [touch] = useState(() => window.matchMedia("(pointer: coarse)").matches);
+  const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
-    const calc = () => {
-      const maxW = window.innerWidth - reserveRight - (window.innerWidth < 640 ? 16 : 120);
-      const maxH = window.innerHeight - (window.innerWidth < 640 ? 150 : 140);
-      const w = Math.min(maxW, maxH * ratio);
-      setSize({ w: Math.round(w), h: Math.round(w / ratio) });
-    };
-    calc();
-    window.addEventListener("resize", calc);
-    return () => window.removeEventListener("resize", calc);
-  }, [ratio, reserveRight]);
-  return size;
+    // No celular, barra de endereço e teclado mudam só a altura: ignorar evita redimensionar o player durante o uso.
+    const onResize = () => setVp((v) => (touch && v.w === window.innerWidth ? v : { w: window.innerWidth, h: window.innerHeight }));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [touch]);
+  // Celular deitado: só o cabeçalho ocupa altura (as setas ficam nas laterais).
+  const landscapePhone = touch && vp.h < 500;
+  const maxW = Math.max(1, vp.w - reserveRight - (vp.w < 640 ? 16 : landscapePhone ? 112 : 120));
+  const maxH = Math.max(1, vp.h - (landscapePhone ? 64 : vp.w < 640 ? 150 : 140));
+  const w = Math.max(1, Math.min(maxW, maxH * ratio));
+  return { w: Math.round(w), h: Math.round(w / ratio), maxW: Math.round(maxW), maxH: Math.round(maxH), touch };
 }
 
 /** Visualizador em tela cheia: vídeo no player do Google Drive, foto em alta, setas, download e avaliação. */
@@ -243,7 +246,8 @@ function Viewer({
       aria-modal="true"
       aria-label={displayName(m, n)}
       className="fixed inset-0 z-50 flex flex-col bg-[#0b0b0c] text-white"
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+      // Deslizar troca de item, mas não ao arrastar a barra do player nem ao rolar o painel de avaliação.
+      onTouchStart={(e) => (touch.current = (e.target as HTMLElement).closest("video, aside") ? null : e.touches[0].clientX)}
       onTouchEnd={(e) => {
         if (touch.current === null) return;
         const dx = e.changedTouches[0].clientX - touch.current;
@@ -285,7 +289,12 @@ function Viewer({
 
       <div className="relative flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 items-center justify-center">
-          <div key={item.id} style={{ width: fit.w, height: fit.h }} className="overflow-hidden rounded-[4px] bg-black">
+          {/* No toque, o player do Google precisa de altura para os controles (num quadro baixo eles ficam cortados): ocupa a área toda e centraliza o vídeo sozinho. */}
+          <div
+            key={item.id}
+            style={m.kind === "video" && m.embed && fit.touch ? { width: fit.maxW, height: fit.maxH } : { width: fit.w, height: fit.h }}
+            className="overflow-hidden rounded-[4px] bg-black"
+          >
             {m.kind === "video" ? (
               m.embed ? (
                 <DriveEmbed item={m} className="size-full" />

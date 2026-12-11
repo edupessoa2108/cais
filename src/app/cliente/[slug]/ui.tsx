@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Download, Play, X } from "lucide-react";
 import type { SocialItem } from "@/lib/portal-media";
 import { cn } from "@/lib/utils";
@@ -76,8 +77,12 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
       </div>
     );
   }
-  if (!playing) {
+  // No toque, o player do Google não cabe num cartão (controles cortados): abre em tela inteira.
+  const overlay = playing && !!item.embed && window.matchMedia("(pointer: coarse)").matches;
+  if (!playing || overlay) {
     return (
+      <>
+      {overlay && <VideoOverlay item={item} onClose={() => setPlaying(false)} />}
       <button type="button" onClick={() => setPlaying(true)} className={cn("group relative block w-full", className)} aria-label={`Assistir ${item.title ?? item.name}`}>
         <Img src={item.thumb} alt="" className="size-full" onDims={onDims} />
         <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition group-hover:bg-black/20">
@@ -89,6 +94,7 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
           <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">{duration(item.durationMs)}</span>
         ) : null}
       </button>
+      </>
     );
   }
   if (item.embed) return <DriveEmbed item={item} className={className} />;
@@ -108,16 +114,84 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
   );
 }
 
-/** Player do Google Drive: o vídeo vem direto do Google, sem passar pelo servidor da cais. */
+/** Vídeo do Drive em tela inteira no celular, com espaço para os controles do player. */
+function VideoOverlay({ item, onClose }: { item: SocialItem; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={item.title ?? item.name} className="fixed inset-0 z-50 flex flex-col bg-black text-white">
+      <div className="flex items-center justify-between gap-3 px-3 py-2">
+        <p className="truncate text-sm text-white/80">{item.title ?? item.name}</p>
+        <button type="button" onClick={onClose} className="rounded-full p-2.5 hover:bg-white/10" aria-label="Fechar">
+          <X className="size-5" />
+        </button>
+      </div>
+      <DriveEmbed item={item} className="min-h-0 flex-1" />
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Player do Google Drive: o vídeo vem direto do Google, sem passar pelo servidor da cais.
+ * No celular o player do Google só responde ao toque se nascer no tamanho final e não for
+ * redimensionado depois (criado em 0×0 ou redimensionado, o play/pause deixa de funcionar).
+ * Por isso o iframe só é criado quando o espaço já tem tamanho e, em telas de toque,
+ * é recriado no tamanho novo se o espaço mudar (ex.: girar o celular). No desktop o player
+ * aguenta o redimensionamento, então lá ele é mantido para não reiniciar o vídeo.
+ */
 export function DriveEmbed({ item, className }: { item: SocialItem; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<string | null>(null);
+  const [touch, setTouch] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    setTouch(coarse);
+    const read = () => {
+      const r = el.getBoundingClientRect();
+      return r.width >= 1 && r.height >= 1 ? `${Math.round(r.width)}x${Math.round(r.height)}` : null;
+    };
+    setSize(read());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer);
+      // Espera o tamanho assentar (rotação dispara vários eventos) antes de recriar o player.
+      timer = setTimeout(() => {
+        const s = read();
+        if (s) setSize((prev) => (!prev || coarse ? s : prev));
+      }, 150);
+    });
+    ro.observe(el);
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, []);
+
   return (
-    <iframe
-      src={item.embed!}
-      title={item.title ?? item.name}
-      allow="autoplay; fullscreen; encrypted-media"
-      referrerPolicy="no-referrer"
-      className={cn("w-full border-0 bg-black", className)}
-    />
+    <div ref={box} className={cn("w-full bg-black", className)}>
+      {size && (
+        <iframe
+          key={touch ? size : undefined}
+          src={item.embed!}
+          title={item.title ?? item.name}
+          allow="autoplay; fullscreen; encrypted-media"
+          allowFullScreen
+          referrerPolicy="no-referrer"
+          className="block size-full border-0"
+        />
+      )}
+    </div>
   );
 }
 
