@@ -442,7 +442,7 @@ export function DeliveryView({ title, subtitle, description, cover, coverPortrai
   return (
     <>
       {/* Capa em tela cheia, nítida: o trabalho é o protagonista (inspiração editorial, sem moldura). */}
-      <header className="relative flex h-[100svh] min-h-[480px] items-end justify-center overflow-hidden bg-black text-white sm:items-center">
+      <header className={`relative flex h-[100svh] min-h-[480px] items-end justify-center overflow-hidden bg-black text-white ${coverPortrait && cover ? "sm:items-center" : ""}`}>
         {cover && (
           // Capa vertical (ex.: Reels) não é esticada: vira um fundo desfocado de propósito.
           // eslint-disable-next-line @next/next/no-img-element -- capa direto do Google Drive
@@ -452,8 +452,8 @@ export function DeliveryView({ title, subtitle, description, cover, coverPortrai
             className={`absolute inset-0 size-full object-cover ${coverPortrait ? "scale-110 opacity-60 blur-2xl" : "animate-[portal-zoom_18s_ease-out_forwards]"}`}
           />
         )}
-        <div className="absolute inset-0 bg-black/30" />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/55 to-transparent" />
+        <div className="absolute inset-0 bg-black/15" />
+        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
         {backHref && (
           <Link href={backHref} className="absolute left-5 top-5 flex items-center gap-2 font-editorial text-base text-white/85 hover:text-white sm:left-10 sm:top-8">
             <ArrowLeft className="size-4" strokeWidth={1.5} /> Entregas
@@ -470,9 +470,10 @@ export function DeliveryView({ title, subtitle, description, cover, coverPortrai
             </div>
           </div>
         ) : (
-          <div className="relative mx-auto max-w-4xl px-6 pb-28 text-center sm:pb-0">
-            <h1 className="font-editorial text-5xl font-medium leading-[1.02] tracking-tight sm:text-8xl">{title}</h1>
-            <p className="mt-5 font-editorial text-lg text-white/90 sm:text-xl">{subtitle}</p>
+          // Título na base da capa: o centro costuma ter o nome escrito na própria foto.
+          <div className="relative mx-auto w-full max-w-[1500px] px-6 pb-24 sm:px-12 sm:pb-20">
+            <h1 className="font-editorial text-5xl font-medium leading-[1.02] tracking-tight sm:text-7xl">{title}</h1>
+            <p className="mt-4 font-editorial text-lg text-white/90 sm:text-xl">{subtitle}</p>
           </div>
         )}
         <a href="#galeria" className="absolute bottom-8 left-1/2 -translate-x-1/2 p-2 text-white/80 transition hover:translate-y-1 hover:text-white" aria-label="Ver os materiais">

@@ -81,7 +81,7 @@ export function buildSocial(projects: PortalProject[], groups: PortalStoryGroup[
             // Fotos em 1600 px para as linhas altas da galeria; vídeo o Drive gera no tamanho do quadro.
             thumb: driveThumb(f.cover_drive_id ?? f.drive_file_id, kind === "image" || f.cover_drive_id ? 1600 : 1000),
             embed: kind === "video" ? drivePreview(f.drive_file_id) : null,
-            stream: kind === "video" ? driveStream(f.drive_file_id, f.size_bytes) : null,
+            stream: kind === "video" ? driveStream(f.drive_file_id, f.size_bytes, mediaUrl(f.id, { preview })) : null,
           }
         : {
             src: mediaUrl(f.id, { preview }),

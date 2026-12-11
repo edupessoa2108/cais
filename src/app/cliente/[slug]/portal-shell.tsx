@@ -23,25 +23,34 @@ export function PortalShell({ client, children, hero = "compact" }: { client: Po
   return (
     <div className="min-h-screen bg-mesa text-grafite" style={theme}>
       <header className="relative">
-        <div className={hero === "full" ? "relative h-[62vh] min-h-80" : "relative h-40 sm:h-56"} style={{ backgroundColor: client.accent_color }}>
+        <div
+          className={hero === "full" ? "relative h-[62vh] min-h-80" : "relative h-52 sm:h-[40vh] sm:min-h-72 sm:max-h-[440px]"}
+          style={{ backgroundColor: client.accent_color }}
+        >
           {cover && <Image unoptimized src={cover} alt="" fill priority sizes="100vw" className="object-cover" />}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+          <div className={`absolute inset-0 bg-gradient-to-t ${hero === "full" ? "from-black/55 via-black/10" : "from-black/25 via-transparent"} to-transparent`} />
           {hero === "full" && (
             <div className="absolute inset-x-0 bottom-0 mx-auto max-w-5xl px-5 pb-16 text-white sm:pb-20">
               <h1 className="font-editorial text-5xl leading-[1.05] sm:text-7xl">{title}</h1>
             </div>
           )}
         </div>
-        <div className="mx-auto flex max-w-5xl items-end gap-4 px-5">
-          <Link
-            href={`/cliente/${client.portal_slug}`}
-            className="relative -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-[var(--p-bg,#eceef1)] bg-cartao sm:size-24"
-            style={{ backgroundColor: logo ? undefined : client.accent_color }}
-            aria-label={`Início de ${client.name}`}
-          >
-            {logo && <Image unoptimized src={logo} alt={client.name} fill sizes="96px" className="object-cover" />}
-          </Link>
-          {hero !== "full" && <h1 className="min-w-0 truncate pb-1 font-editorial text-3xl sm:text-4xl">{title}</h1>}
+        {/* Abaixo da capa, sem sobrepor: muitas capas já trazem o nome escrito na foto. */}
+        <div className="mx-auto flex max-w-5xl items-center gap-4 px-5 pt-6">
+          {logo && (
+            <Link
+              href={`/cliente/${client.portal_slug}`}
+              className="relative size-14 shrink-0 overflow-hidden rounded-full bg-cartao ring-1 ring-black/10 sm:size-16"
+              aria-label={`Início de ${client.name}`}
+            >
+              <Image unoptimized src={logo} alt={client.name} fill sizes="64px" className="object-cover" />
+            </Link>
+          )}
+          {hero !== "full" && (
+            <Link href={`/cliente/${client.portal_slug}`} className="min-w-0">
+              <h1 className="truncate font-editorial text-3xl leading-tight sm:text-4xl">{title}</h1>
+            </Link>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-5">{children}</main>
