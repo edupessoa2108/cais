@@ -7,7 +7,7 @@ import { itemLabel, kindIndex } from "@/lib/portal-labels";
 import type { MediaCategory, ReviewStatus } from "@/lib/types";
 import type { SocialItem } from "@/lib/portal-media";
 import type { FeedbackState } from "../actions";
-import { DriveEmbed, duration, useRetrySrc } from "../ui";
+import { DriveEmbed, duration, useRetrySrc, useStream } from "../ui";
 import { FeedbackPanel, type HistoryItem, type VersionLink } from "./feedback-panel";
 
 export type DeliveryItem = {
@@ -220,6 +220,9 @@ function Viewer({
   const setRatio = (r: number) => onMeasure(item.id, r);
   const wide = typeof window !== "undefined" && window.innerWidth >= 1024;
   const fit = useFit(ratio, panel && wide ? 380 : 0);
+  // Player nativo com o arquivo direto do Google; o player do Drive fica de reserva.
+  const [stream, failStream] = useStream(m);
+  const drive = !!m.embed && !stream;
   const touch = useRef<number | null>(null);
   const n = kindIndex(items.map((x) => x.media), index);
 
@@ -292,19 +295,22 @@ function Viewer({
           {/* No toque, o player do Google precisa de altura para os controles (num quadro baixo eles ficam cortados): ocupa a área toda e centraliza o vídeo sozinho. */}
           <div
             key={item.id}
-            style={m.kind === "video" && m.embed && fit.touch ? { width: fit.maxW, height: fit.maxH } : { width: fit.w, height: fit.h }}
+            style={m.kind === "video" && drive && fit.touch ? { width: fit.maxW, height: fit.maxH } : { width: fit.w, height: fit.h }}
             className="overflow-hidden rounded-[4px] bg-black"
           >
             {m.kind === "video" ? (
-              m.embed ? (
+              drive ? (
                 <DriveEmbed item={m} className="size-full" />
               ) : (
                 <video
-                  src={m.src}
+                  key={stream ?? m.src}
+                  src={stream ?? m.src}
                   poster={m.thumb}
                   controls
                   autoPlay
                   playsInline
+                  preload="metadata"
+                  onError={stream ? failStream : undefined}
                   onLoadedMetadata={(e) => e.currentTarget.videoWidth && setRatio(e.currentTarget.videoWidth / e.currentTarget.videoHeight)}
                   className="size-full object-contain"
                 />

@@ -1,5 +1,5 @@
 import { mediaUrl, thumbUrl } from "@/lib/portal";
-import { driveDownload, drivePreview, driveThumb } from "@/lib/google/share";
+import { driveDownload, drivePreview, driveStream, driveThumb } from "@/lib/google/share";
 import type { PortalChapter, PortalProject, PortalStoryGroup } from "@/lib/portal-data";
 
 /** Item pronto para a tela do portal: só dados de apresentação e links assinados temporários. */
@@ -24,6 +24,8 @@ export type SocialItem = {
   thumb: string;
   /** Player do Google Drive (vídeos compartilhados): o vídeo toca direto do Google. */
   embed: string | null;
+  /** Arquivo direto do Google para o player nativo; se falhar, o portal volta para `embed`. */
+  stream: string | null;
 };
 
 export type SocialGroup = { id: string; title: string; cover: string | null; items: SocialItem[] };
@@ -58,6 +60,7 @@ export function buildSocial(projects: PortalProject[], groups: PortalStoryGroup[
             // Fotos em 1600 px para as linhas altas da galeria; vídeo o Drive gera no tamanho do quadro.
             thumb: driveThumb(f.cover_drive_id ?? f.drive_file_id, kind === "image" || f.cover_drive_id ? 1600 : 1000),
             embed: kind === "video" ? drivePreview(f.drive_file_id) : null,
+            stream: kind === "video" ? driveStream(f.drive_file_id) : null,
           }
         : {
             src: mediaUrl(f.id, { preview }),
@@ -65,6 +68,7 @@ export function buildSocial(projects: PortalProject[], groups: PortalStoryGroup[
             // A versão entra no link para o navegador não reaproveitar imagem antiga.
             thumb: `${thumbUrl(f.id, preview)}&v=${f.version}`,
             embed: null,
+            stream: null,
           };
       return {
         id: f.id,

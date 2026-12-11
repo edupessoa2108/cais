@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Play, X } from "lucide-react";
 import type { SocialItem } from "@/lib/portal-media";
@@ -63,10 +63,30 @@ export function Img({ src, alt, className, fallbackSrc, onDims }: { src: string;
   );
 }
 
+// Arquivos que o Google recusou no player nativo (API desativada, formato sem suporte): esses usam o player do Drive.
+const streamFailed = new Set<string>();
+
+/**
+ * Endereço direto do vídeo para o player nativo (controles do próprio celular, que somem sozinhos),
+ * ou null para usar o player do Drive. `fail` troca para o player do Drive quando o navegador não consegue tocar.
+ */
+export function useStream(item: SocialItem | undefined) {
+  const [, rerender] = useState(0);
+  const url = item?.stream;
+  const src = url && !streamFailed.has(url) ? url : null;
+  const fail = useCallback(() => {
+    if (!url) return;
+    streamFailed.add(url);
+    rerender((n) => n + 1);
+  }, [url]);
+  return [src, fail] as const;
+}
+
 /** Vídeo sob demanda: mostra a capa e só busca o vídeo quando o cliente toca em reproduzir. */
 export function VideoBox({ item, className, accent, onDims }: { item: SocialItem; className?: string; accent: string; onDims?: Dims }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [stream, failStream] = useStream(item);
   if (failed) {
     return (
       <div className={cn("flex flex-col items-center justify-center gap-3 bg-grafite p-6 text-center text-sm text-white", className)}>
@@ -78,7 +98,7 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
     );
   }
   // No toque, o player do Google não cabe num cartão (controles cortados): abre em tela inteira.
-  const overlay = playing && !!item.embed && window.matchMedia("(pointer: coarse)").matches;
+  const overlay = playing && !stream && !!item.embed && window.matchMedia("(pointer: coarse)").matches;
   if (!playing || overlay) {
     return (
       <>
@@ -97,10 +117,11 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
       </>
     );
   }
-  if (item.embed) return <DriveEmbed item={item} className={className} />;
+  if (item.embed && !stream) return <DriveEmbed item={item} className={className} />;
   return (
     <video
-      src={item.src}
+      key={stream ?? item.src}
+      src={stream ?? item.src}
       poster={item.thumb}
       controls
       autoPlay
@@ -108,7 +129,7 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
       preload="metadata"
       // A proporção real do vídeo (já com a rotação do celular aplicada) corrige o quadro durante a reprodução.
       onLoadedMetadata={(e) => e.currentTarget.videoWidth && onDims?.(e.currentTarget.videoWidth, e.currentTarget.videoHeight)}
-      onError={() => setFailed(true)}
+      onError={() => (stream ? failStream() : setFailed(true))}
       className={cn("w-full bg-black object-contain", className)}
     />
   );

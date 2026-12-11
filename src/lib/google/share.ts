@@ -86,3 +86,11 @@ export async function revokeFileShare(admin: SupabaseClient, ownerId: string, fi
 export const driveThumb = (driveId: string, width = 1000) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(driveId)}&sz=w${width}`;
 export const drivePreview = (driveId: string) => `https://drive.google.com/file/d/${encodeURIComponent(driveId)}/preview`;
 export const driveDownload = (driveId: string) => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(driveId)}`;
+/**
+ * Arquivo direto do Google (com suporte a Range) para o player nativo do navegador. Usa a chave pública
+ * (restrita por domínio) e exige a "Google Drive API" ativada nela; sem chave, o portal usa o player do Drive.
+ */
+export const driveStream = (driveId: string) => {
+  const key = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
+  return key ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media&key=${encodeURIComponent(key)}` : null;
+};

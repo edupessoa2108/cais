@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import type { SocialGroup } from "@/lib/portal-media";
-import { DriveEmbed } from "./ui";
+import { DriveEmbed, useStream } from "./ui";
 
 const PHOTO_MS = 5000;
 
@@ -20,6 +20,8 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
   const video = useRef<HTMLVideoElement>(null);
   const group = groups[g];
   const item = group?.items[i];
+  const [stream, failStream] = useStream(item);
+  const drive = !!item?.embed && !stream;
 
   const next = useCallback(() => {
     setProgress(0);
@@ -85,14 +87,15 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
   return (
     <div role="dialog" aria-modal="true" aria-label={`Stories: ${group.title}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black">
       <div className="relative h-full w-full max-w-[min(100vw,calc(100vh*9/16))] overflow-hidden bg-black sm:h-[92vh] sm:rounded-2xl">
-        {item.embed ? (
+        {drive ? (
           // Player do Google Drive: o cliente dá o play nele; avança pelas laterais.
           <DriveEmbed key={item.id} item={item} className="size-full" />
         ) : item.kind === "video" ? (
           <video
-            key={item.id}
+            key={stream ?? item.id}
             ref={video}
-            src={item.src}
+            src={stream ?? item.src}
+            onError={stream ? failStream : undefined}
             poster={item.thumb}
             muted={muted}
             playsInline
@@ -122,7 +125,7 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
           <div className="flex items-center justify-between text-white">
             <p className="font-editorial text-lg">{group.title}</p>
             <div className="flex items-center gap-1">
-              {item.kind === "video" && !item.embed && (
+              {item.kind === "video" && !drive && (
                 <button onClick={() => setMuted(!muted)} className="rounded-full p-2 hover:bg-white/10" aria-label={muted ? "Ativar som" : "Desativar som"}>
                   {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
                 </button>
@@ -138,12 +141,12 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
         </div>
 
         {/* Toque nas laterais para voltar/avançar (estreitas no player do Drive, para o play no centro funcionar) */}
-        <button className={`absolute inset-y-16 left-0 ${item.embed ? "w-1/6" : "w-1/3"}`} onClick={prev} aria-label="Anterior" />
-        <button className={`absolute inset-y-16 right-0 ${item.embed ? "w-1/6" : "w-1/3"}`} onClick={next} aria-label="Próximo" />
+        <button className={`absolute inset-y-16 left-0 ${drive ? "w-1/6" : "w-1/3"}`} onClick={prev} aria-label="Anterior" />
+        <button className={`absolute inset-y-16 right-0 ${drive ? "w-1/6" : "w-1/3"}`} onClick={next} aria-label="Próximo" />
 
         <div
           className={`absolute inset-x-0 flex items-end justify-between gap-3 p-4 text-white ${
-            item.embed ? "pointer-events-none top-14 bg-transparent [&_a]:pointer-events-auto" : "bottom-0 bg-gradient-to-t from-black/70 to-transparent pt-12"
+            drive ? "pointer-events-none top-14 bg-transparent [&_a]:pointer-events-auto" : "bottom-0 bg-gradient-to-t from-black/70 to-transparent pt-12"
           }`}
         >
           <p className="line-clamp-3 text-sm">{item.caption ?? item.title ?? ""}</p>
