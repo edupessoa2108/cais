@@ -20,8 +20,8 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
   const video = useRef<HTMLVideoElement>(null);
   const group = groups[g];
   const item = group?.items[i];
-  const [stream, failStream] = useStream(item);
-  const drive = !!item?.embed && !stream;
+  const [stream, failStream, pending] = useStream(item);
+  const drive = !!item?.embed && !stream && !pending;
 
   const next = useCallback(() => {
     setProgress(0);
@@ -94,7 +94,7 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
           <video
             key={stream ?? item.id}
             ref={video}
-            src={stream ?? item.src}
+            src={pending ? undefined : (stream ?? item.src)}
             onError={stream ? failStream : undefined}
             poster={item.thumb}
             muted={muted}

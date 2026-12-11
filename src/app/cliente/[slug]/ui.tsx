@@ -70,23 +70,45 @@ const streamFailed = new Set<string>();
  * Endereço direto do vídeo para o player nativo (controles do próprio celular, que somem sozinhos),
  * ou null para usar o player do Drive. `fail` troca para o player do Drive quando o navegador não consegue tocar.
  */
+// O Google só entrega vídeos grandes em partes: o service worker precisa estar no controle antes do player pedir o arquivo.
+let workerReady: Promise<void> | null = null;
+function streamWorker() {
+  if (!("serviceWorker" in navigator)) return Promise.resolve();
+  workerReady ??= new Promise<void>((resolve) => {
+    if (navigator.serviceWorker.controller) return resolve();
+    navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
+    navigator.serviceWorker.register("/drive-stream-sw.js").catch(() => resolve());
+    setTimeout(resolve, 4000); // sem resposta: tenta direto (o player do Drive fica de reserva)
+  });
+  return workerReady;
+}
+
 export function useStream(item: SocialItem | undefined) {
   const [, rerender] = useState(0);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    streamWorker().then(() => alive && setReady(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const url = item?.stream;
-  const src = url && !streamFailed.has(url) ? url : null;
+  const src = ready && url && !streamFailed.has(url) ? url : null;
   const fail = useCallback(() => {
     if (!url) return;
     streamFailed.add(url);
     rerender((n) => n + 1);
   }, [url]);
-  return [src, fail] as const;
+  // pending: ainda esperando o service worker (não mostrar o player do Drive por engano).
+  return [src, fail, !!url && !ready] as const;
 }
 
 /** Vídeo sob demanda: mostra a capa e só busca o vídeo quando o cliente toca em reproduzir. */
 export function VideoBox({ item, className, accent, onDims }: { item: SocialItem; className?: string; accent: string; onDims?: Dims }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [stream, failStream] = useStream(item);
+  const [stream, failStream, pending] = useStream(item);
   if (failed) {
     return (
       <div className={cn("flex flex-col items-center justify-center gap-3 bg-grafite p-6 text-center text-sm text-white", className)}>
@@ -98,8 +120,8 @@ export function VideoBox({ item, className, accent, onDims }: { item: SocialItem
     );
   }
   // No toque, o player do Google não cabe num cartão (controles cortados): abre em tela inteira.
-  const overlay = playing && !stream && !!item.embed && window.matchMedia("(pointer: coarse)").matches;
-  if (!playing || overlay) {
+  const overlay = playing && !pending && !stream && !!item.embed && window.matchMedia("(pointer: coarse)").matches;
+  if (!playing || overlay || pending) {
     return (
       <>
       {overlay && <VideoOverlay item={item} onClose={() => setPlaying(false)} />}

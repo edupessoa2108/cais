@@ -90,7 +90,9 @@ export const driveDownload = (driveId: string) => `https://drive.google.com/uc?e
  * Arquivo direto do Google (com suporte a Range) para o player nativo do navegador. Usa a chave pública
  * (restrita por domínio) e exige a "Google Drive API" ativada nela; sem chave, o portal usa o player do Drive.
  */
-export const driveStream = (driveId: string) => {
+export const driveStream = (driveId: string, size: number | null) => {
   const key = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
-  return key ? `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media&key=${encodeURIComponent(key)}` : null;
+  if (!key) return null;
+  // cais_size: o service worker do portal (public/drive-stream-sw.js) pede o vídeo em partes; o Google ignora o parâmetro.
+  return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media&key=${encodeURIComponent(key)}${size ? `&cais_size=${size}` : ""}`;
 };

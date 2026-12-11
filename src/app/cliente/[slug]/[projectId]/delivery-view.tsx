@@ -221,8 +221,8 @@ function Viewer({
   const wide = typeof window !== "undefined" && window.innerWidth >= 1024;
   const fit = useFit(ratio, panel && wide ? 380 : 0);
   // Player nativo com o arquivo direto do Google; o player do Drive fica de reserva.
-  const [stream, failStream] = useStream(m);
-  const drive = !!m.embed && !stream;
+  const [stream, failStream, pending] = useStream(m);
+  const drive = !!m.embed && !stream && !pending;
   const touch = useRef<number | null>(null);
   const n = kindIndex(items.map((x) => x.media), index);
 
@@ -304,7 +304,7 @@ function Viewer({
               ) : (
                 <video
                   key={stream ?? m.src}
-                  src={stream ?? m.src}
+                  src={pending ? undefined : (stream ?? m.src)}
                   poster={m.thumb}
                   controls
                   autoPlay

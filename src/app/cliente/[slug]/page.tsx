@@ -7,10 +7,10 @@ import { driveThumb, syncProjectSharing } from "@/lib/google/share";
 import { migrateClientBranding } from "@/lib/google/images";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CalendarDays, Images } from "lucide-react";
-import { formatDate } from "@/lib/format";
+import { brandingUrl, formatDate } from "@/lib/format";
 import { thumbUrl } from "@/lib/portal";
 import { getPortalChapters, getPortalClient, getPortalProjects, getPortalStoryGroups, hasPortalAccess, type PortalProject } from "@/lib/portal-data";
-import { buildSections, buildSocial } from "@/lib/portal-media";
+import { buildSections, buildSocial, pickProjectCover } from "@/lib/portal-media";
 import { unlockPortal } from "./actions";
 import { Album } from "./album";
 import { PasswordGate } from "./password-gate";
@@ -28,21 +28,23 @@ const SECTIONS: { kind: PortalProject["kind"]; title: string }[] = [
   { kind: "single", title: "Trabalhos" },
 ];
 
-const projectCover = (p: PortalProject) =>
-  p.files.find((f) => f.featured) ?? p.files.find((f) => f.category === "cover") ?? p.files.find((f) => f.mime_type.startsWith("image/")) ?? p.files[0];
-
 // Miniatura direto do Google quando o arquivo já tem link; senão, o link assinado da cais.
-const coverUrl = (f: PortalProject["files"][number]) =>
+const fileThumb = (f: PortalProject["files"][number]) =>
   f.shared ? driveThumb(f.cover_drive_id ?? f.drive_file_id) : `${thumbUrl(f.id)}&v=${f.version}`;
 
-function ProjectCard({ slug, project, accent }: { slug: string; project: PortalProject; accent: string }) {
-  const coverFile = projectCover(project);
+const projectCoverUrl = (p: PortalProject, portalCover: string | null) => {
+  const c = pickProjectCover(p, portalCover);
+  return c ? ("url" in c ? c.url : fileThumb(c.file)) : null;
+};
+
+function ProjectCard({ slug, project, accent, portalCover }: { slug: string; project: PortalProject; accent: string; portalCover: string | null }) {
+  const cover = projectCoverUrl(project, portalCover);
   return (
     <Link href={`/cliente/${slug}/${project.id}`} className="group block overflow-hidden rounded-[22px] bg-cartao transition hover:-translate-y-0.5">
-      <div className="relative aspect-video bg-grafite/10" style={{ backgroundColor: coverFile ? undefined : `${accent}22` }}>
-        {coverFile ? (
+      <div className="relative aspect-video bg-grafite/10" style={{ backgroundColor: cover ? undefined : `${accent}22` }}>
+        {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL assinada e temporária
-          <img src={coverUrl(coverFile)} alt="" loading="lazy" className="size-full object-cover" />
+          <img src={cover} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
           <Images className="absolute inset-0 m-auto size-8 text-nevoa" />
         )}
@@ -132,10 +134,13 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
               feed={social.feed}
               reels={social.reels}
               show={{ feed: client.portal_show_feed, stories: client.portal_show_stories, reels: client.portal_show_reels }}
-              projects={projects.map((p) => {
-                const c = projectCover(p);
-                return { id: p.id, title: p.title, count: p.files.length, date: p.delivery_date ? `${p.delivery_date}T12:00:00Z` : null, cover: c ? coverUrl(c) : null };
-              })}
+              projects={projects.map((p) => ({
+                id: p.id,
+                title: p.title,
+                count: p.files.length,
+                date: p.delivery_date ? `${p.delivery_date}T12:00:00Z` : null,
+                cover: projectCoverUrl(p, brandingUrl(client.cover_path)),
+              }))}
             />
           ) : (
             empty
@@ -158,7 +163,7 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
               <h2 className="font-editorial text-2xl">{title}</h2>
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((p) => (
-                  <ProjectCard key={p.id} slug={slug} project={p} accent={client.accent_color} />
+                  <ProjectCard key={p.id} slug={slug} project={p} accent={client.accent_color} portalCover={brandingUrl(client.cover_path)} />
                 ))}
               </div>
             </section>

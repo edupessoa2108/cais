@@ -1,6 +1,7 @@
 import { mediaUrl, thumbUrl } from "@/lib/portal";
 import { driveDownload, drivePreview, driveStream, driveThumb } from "@/lib/google/share";
-import type { PortalChapter, PortalProject, PortalStoryGroup } from "@/lib/portal-data";
+import { brandingUrl } from "@/lib/format";
+import type { PortalChapter, PortalFile, PortalProject, PortalStoryGroup } from "@/lib/portal-data";
 
 /** Item pronto para a tela do portal: só dados de apresentação e links assinados temporários. */
 export type SocialItem = {
@@ -33,6 +34,26 @@ export type SocialGroup = { id: string; title: string; cover: string | null; ite
 /** Seção do portal: um capítulo criado pelo profissional (ou "Outros materiais" para os soltos). */
 export type Section = { id: string; label: string; title: string; description: string | null; items: SocialItem[] };
 
+/**
+ * Capa de uma entrega: a foto escolhida pelo profissional; senão o destaque, a capa ou a primeira foto;
+ * senão um vídeo com capa própria; senão a capa do portal do cliente (a miniatura de vídeo recém-enviado
+ * pode demorar no Drive e ficar preta); por fim, o primeiro arquivo.
+ */
+export function pickProjectCover(p: PortalProject, portalCover: string | null): { url: string } | { file: PortalFile } | null {
+  if (p.cover_path) {
+    const url = brandingUrl(p.cover_path);
+    if (url) return { url };
+  }
+  const file =
+    p.files.find((f) => f.featured) ??
+    p.files.find((f) => f.category === "cover") ??
+    p.files.find((f) => f.mime_type.startsWith("image/")) ??
+    p.files.find((f) => f.cover_drive_id);
+  if (file) return { file };
+  if (portalCover) return { url: portalCover };
+  return p.files[0] ? { file: p.files[0] } : null;
+}
+
 /** Agrupa os itens pelos capítulos da entrega. Sem capítulos, devolve null (o portal usa a apresentação antiga). */
 export function buildSections(items: SocialItem[], chapters: PortalChapter[]): Section[] | null {
   if (!chapters.length) return null;
@@ -60,7 +81,7 @@ export function buildSocial(projects: PortalProject[], groups: PortalStoryGroup[
             // Fotos em 1600 px para as linhas altas da galeria; vídeo o Drive gera no tamanho do quadro.
             thumb: driveThumb(f.cover_drive_id ?? f.drive_file_id, kind === "image" || f.cover_drive_id ? 1600 : 1000),
             embed: kind === "video" ? drivePreview(f.drive_file_id) : null,
-            stream: kind === "video" ? driveStream(f.drive_file_id) : null,
+            stream: kind === "video" ? driveStream(f.drive_file_id, f.size_bytes) : null,
           }
         : {
             src: mediaUrl(f.id, { preview }),

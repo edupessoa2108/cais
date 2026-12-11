@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { after, connection } from "next/server";
 import { Eye } from "lucide-react";
-import { formatDate } from "@/lib/format";
+import { brandingUrl, formatDate } from "@/lib/format";
 import { isPreview, mediaUrl } from "@/lib/portal";
 import { driveThumb, syncProjectSharing } from "@/lib/google/share";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getPortalChapters, getPortalClient, getPortalHistory, getPortalProjects, hasPortalAccess } from "@/lib/portal-data";
-import { buildSections, buildSocial } from "@/lib/portal-media";
+import { buildSections, buildSocial, pickProjectCover } from "@/lib/portal-media";
 import { submitFeedback } from "../actions";
 import { PortalShell } from "../portal-shell";
 import { DeliveryView, type DeliveryItem, type DeliverySection } from "./delivery-view";
@@ -66,16 +66,20 @@ async function Content({ params, searchParams }: PageProps<"/cliente/[slug]/[pro
       items: s.items.map((m) => byId.get(m.id)!),
     })) ?? [{ id: "todos", label: null, title: null, description: null, items }];
 
-  // Capa: o destaque, senão a primeira foto, senão o primeiro vídeo (direto do Google quando compartilhado).
-  const coverFile = project.files.find((f) => f.featured) ?? project.files.find((f) => f.mime_type.startsWith("image/")) ?? project.files[0];
-  const cover = coverFile
-    ? coverFile.shared
-      ? driveThumb(coverFile.cover_drive_id ?? coverFile.drive_file_id, 2000)
-      : (mediaById.get(coverFile.id)?.thumb ?? null)
+  // Capa escolhida, senão destaque/foto/capa do portal (direto do Google quando compartilhado).
+  const picked = pickProjectCover(project, brandingUrl(client.cover_path));
+  const coverFile = picked && "file" in picked ? picked.file : null;
+  const cover = picked
+    ? "url" in picked
+      ? picked.url
+      : picked.file.shared
+        ? driveThumb(picked.file.cover_drive_id ?? picked.file.drive_file_id, 2000)
+        : (mediaById.get(picked.file.id)?.thumb ?? null)
     : null;
 
   // Sem dimensões salvas, vídeo de celular tende a ser vertical: trata como vertical para não esticar a capa.
-  const coverPortrait = coverFile
+  // Capa com capa própria (cover_drive_id) ou foto escolhida: dimensões do vídeo não valem, mostra em tela cheia.
+  const coverPortrait = coverFile && !coverFile.cover_drive_id
     ? coverFile.width && coverFile.height
       ? coverFile.height > coverFile.width * 1.1
       : coverFile.mime_type.startsWith("video/")

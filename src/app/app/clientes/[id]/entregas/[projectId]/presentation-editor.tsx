@@ -72,7 +72,7 @@ export function PresentationEditor({ file, clientId, projectId, groups }: { file
           className="hidden"
           onChange={(e) => {
             const img = e.target.files?.[0];
-            if (img) start(async () => setMsg(await uploadCover(file.id, img).then(() => "Capa atualizada.", (err: Error) => err.message)));
+            if (img) start(async () => setMsg(await uploadCover({ fileId: file.id }, img).then(() => "Capa atualizada.", (err: Error) => err.message)));
           }}
         />
         <button type="button" title="Subir na ordem" onClick={() => start(() => moveMedia(clientId, projectId, file.id, -1))} className="rounded-lg border p-1">

@@ -67,6 +67,8 @@ export type PortalFile = Pick<
 
 export type PortalProject = Pick<Project, "id" | "kind" | "title" | "description" | "period_month" | "delivery_date" | "status" | "published"> & {
   presentation: "social" | "album" | "files" | null;
+  /** Capa escolhida para a entrega ("drive:<id>"). */
+  cover_path: string | null;
   files: PortalFile[];
 };
 
@@ -133,7 +135,7 @@ export async function getPortalProjects(clientId: string, previewProjectId?: str
   const query = createAdminClient()
     .from("projects")
     .select(
-      "id, kind, title, description, period_month, delivery_date, status, published, presentation, files:media_files(id, name, mime_type, size_bytes, category, created_at, review_status, version, visible, status, position, width, height, duration_ms, drive_created_at, auto_format, manual_format, title, caption, featured, story_group_id, chapter_id, drive_file_id, cover_drive_id, share_permission_id)",
+      "id, kind, title, description, period_month, delivery_date, status, published, presentation, cover_path, files:media_files(id, name, mime_type, size_bytes, category, created_at, review_status, version, visible, status, position, width, height, duration_ms, drive_created_at, auto_format, manual_format, title, caption, featured, story_group_id, chapter_id, drive_file_id, cover_drive_id, share_permission_id)",
     )
     .eq("client_id", clientId);
   const preview = previewProjectId && /^[0-9a-f-]{36}$/.test(previewProjectId) ? previewProjectId : null;

@@ -20,6 +20,8 @@ import { TaskPanel } from "@/components/task-panel";
 import { MediaList } from "./media-list";
 import { Uploader } from "./uploader";
 import { InfoForm, PublishPanel, Step, StepNav } from "./steps";
+import { ProjectCover } from "./project-cover";
+import { brandingUrl } from "@/lib/format";
 
 async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entregas/[projectId]">["params"] }) {
   const { id, projectId } = await params;
@@ -47,7 +49,8 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entre
 
   // Vídeos recém-enviados: o Drive informa dimensões/duração minutos depois. Relê em segundo plano
   // (cliente admin, porque cookies não podem ser lidos dentro de `after`); a próxima visita já mostra.
-  if (pendingAnalysis && conn?.status === "connected" && owner) {
+  const noCodec = list.some((f) => f.mime_type.startsWith("video/") && !f.video_codec);
+  if ((pendingAnalysis || noCodec) && conn?.status === "connected" && owner) {
     const userId = owner.userId;
     after(async () => {
       try {
@@ -106,7 +109,10 @@ async function Content({ params }: { params: PageProps<"/app/clientes/[id]/entre
       />
 
       <Step n={1} id="etapa-info" title="Informações da entrega" hint="Título e descrição aparecem no topo da entrega, no portal do cliente." done={!!project.description}>
-        <InfoForm key={[project.title, project.description, project.status, project.delivery_date, project.presentation].join("|")} clientId={id} project={project} />
+        <div className="space-y-4">
+          <InfoForm key={[project.title, project.description, project.status, project.delivery_date, project.presentation].join("|")} clientId={id} project={project} />
+          {conn?.status === "connected" && <ProjectCover projectId={projectId} cover={brandingUrl(project.cover_path)} />}
+        </div>
       </Step>
 
       <Step

@@ -15,7 +15,7 @@ export function ReelViewer({ reels, start, onClose, accent }: { reels: SocialIte
   const list = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   // Só o reel visível toca: player nativo com o arquivo direto do Google, ou o do Drive se ele falhar.
-  const [stream, failStream] = useStream(reels[active]);
+  const [stream, failStream, pending] = useStream(reels[active]);
 
   useEffect(() => {
     list.current?.children[start]?.scrollIntoView({ block: "start" });
@@ -48,12 +48,12 @@ export function ReelViewer({ reels, start, onClose, accent }: { reels: SocialIte
                       Baixar o original
                     </a>
                   </div>
-                ) : r.embed && !stream ? (
+                ) : r.embed && !stream && !pending ? (
                   <DriveEmbed item={r} className="size-full" />
                 ) : (
                   <video
                     key={stream ?? r.src}
-                    src={stream ?? r.src}
+                    src={pending ? undefined : (stream ?? r.src)}
                     poster={r.thumb}
                     controls
                     autoPlay

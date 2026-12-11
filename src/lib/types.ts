@@ -42,6 +42,8 @@ export type Project = {
   status: ProjectStatus;
   published: boolean;
   presentation: "social" | "album" | "files" | null;
+  /** Capa da entrega no portal ("drive:<id>"). */
+  cover_path: string | null;
   drive_folder_id: string | null;
   position: number;
   created_at: string;

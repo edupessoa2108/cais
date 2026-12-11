@@ -109,8 +109,28 @@ export async function inspectLocal(file: File): Promise<LocalMeta> {
   }
 }
 
-export async function uploadCover(fileId: string, image: Blob) {
-  const res = await fetch(`/api/media/${fileId}/cover`, { method: "POST", headers: { "content-type": image.type }, body: image });
+/** Reduz fotos grandes (câmera, 10+ MB) para JPEG de até 2560 px, abaixo do limite de 2 MB da capa. */
+export async function fitCover(image: File): Promise<Blob> {
+  if (image.size <= 1_800_000) return image;
+  const bmp = await createImageBitmap(image);
+  const scale = Math.min(1, 2560 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  for (const q of [0.88, 0.8, 0.7]) {
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
+    if (blob && blob.size <= 1_900_000) return blob;
+  }
+  throw new Error("Não foi possível reduzir a imagem. Use uma foto menor.");
+}
+
+/** Capa de um arquivo (fileId) ou da entrega inteira (projectId). */
+export async function uploadCover(target: { fileId: string } | { projectId: string }, image: File) {
+  const blob = await fitCover(image);
+  const url = "fileId" in target ? `/api/media/${target.fileId}/cover` : `/api/projects/${target.projectId}/cover`;
+  const res = await fetch(url, { method: "POST", headers: { "content-type": blob.type }, body: blob });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Falha ao salvar a capa.");
 }
 
