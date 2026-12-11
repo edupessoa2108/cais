@@ -5,6 +5,7 @@ import { getAccessToken } from "@/lib/google/auth";
 import { driveFetch } from "@/lib/google/drive";
 import { DRIVE_META_FIELDS, assignStoryGroups, factsFrom, folderName, type DriveMeta } from "@/lib/google/analyze";
 import { googleErrorResponse } from "@/lib/google/errors";
+import { probeVideoCodec } from "@/lib/google/codec";
 import { revokeFileShare, syncProjectSharing } from "@/lib/google/share";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -48,6 +49,7 @@ type Row = {
   size_bytes: number | null;
   client_id: string;
   source: string;
+  video_codec: string | null;
 } & ReturnType<typeof factsFrom>;
 
 // Arquiva a versão atual (que continua no Drive) e aponta o arquivo para a nova.
@@ -84,6 +86,7 @@ async function registerVersion(supabase: SupabaseClient, ownerId: string, fileId
       width: row.width,
       height: row.height,
       duration_ms: row.duration_ms,
+      video_codec: row.video_codec,
       drive_created_at: row.drive_created_at,
       auto_format: row.auto_format,
       auto_confident: row.auto_confident,
@@ -165,6 +168,7 @@ export async function POST(request: Request) {
         position: nextPosition + rows.length,
         ...(chapterId ? { chapter_id: chapterId } : {}),
         ...factsFrom(meta, cat, f.meta),
+        video_codec: meta.mimeType.startsWith("video/") ? await probeVideoCodec(token, meta.id, meta.size ? Number(meta.size) : null) : null,
       });
     }
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { classify, orientedSize, type Format } from "@/lib/classify";
 import { driveFetch } from "./drive";
+import { probeVideoCodec } from "./codec";
 import type { MediaCategory } from "@/lib/types";
 
 export const DRIVE_META_FIELDS =
@@ -113,5 +114,19 @@ export async function reanalyzePending(supabase: SupabaseClient, token: string, 
     }
   }
   if (updated) await assignStoryGroups(supabase, projectId);
+
+  // Vídeos antigos sem codec conhecido: lê só o cabeçalho no Drive. "unknown" evita repetir a leitura.
+  const { data: noCodec } = await supabase
+    .from("media_files")
+    .select("id, drive_file_id, size_bytes")
+    .eq("project_id", projectId)
+    .like("mime_type", "video/%")
+    .is("video_codec", null)
+    .limit(limit);
+  for (const f of noCodec ?? []) {
+    const codec = await probeVideoCodec(token, f.drive_file_id, f.size_bytes);
+    await supabase.from("media_files").update({ video_codec: codec ?? "unknown" }).eq("id", f.id);
+    updated++;
+  }
   return updated;
 }

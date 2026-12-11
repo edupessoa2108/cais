@@ -67,6 +67,7 @@ export type MediaFile = {
   width: number | null;
   height: number | null;
   duration_ms: number | null;
+  video_codec: string | null;
   auto_format: PresentationFormat;
   auto_confident: boolean;
   manual_format: PresentationFormat | null;

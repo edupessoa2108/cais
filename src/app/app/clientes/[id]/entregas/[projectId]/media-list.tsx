@@ -122,6 +122,9 @@ type RowProps = {
   thumb?: string;
 };
 
+// Codecs que nem todo navegador toca: onde falha, o portal só consegue o player do Drive (360p).
+const RISKY_CODEC: Record<string, string> = { hevc: "HEVC", prores: "ProRes", av1: "AV1" };
+
 function orientationLabel(f: MediaFile) {
   if (!f.width || !f.height) return null;
   const r = f.width / f.height;
@@ -195,6 +198,14 @@ function Row({ file, index, clientId, projectId, history, versions, groups, chap
           {file.status === "missing" && (
             <span className="flex items-center gap-1 text-red-700">
               <AlertTriangle className="size-3" /> Não encontrado no Drive
+            </span>
+          )}
+          {file.video_codec && RISKY_CODEC[file.video_codec] && (
+            <span
+              className="flex items-center gap-1 text-amber-700"
+              title="Esse formato não toca em todo navegador. Onde não tocar, o cliente vê o player do Google Drive em baixa resolução (360p). Exporte em H.264 (MP4) para o cliente assistir em qualidade máxima em qualquer aparelho."
+            >
+              <AlertTriangle className="size-3" /> {RISKY_CODEC[file.video_codec]}: exporte em H.264 para tocar em alta em todo aparelho
             </span>
           )}
           {msg && <span className="text-foreground">{msg}</span>}
