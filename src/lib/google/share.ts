@@ -93,6 +93,8 @@ export const driveDownload = (driveId: string) => `https://drive.google.com/uc?e
 export const driveStream = (driveId: string, size: number | null) => {
   const key = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
   if (!key) return null;
-  // cais_size: o service worker do portal (public/drive-stream-sw.js) pede o vídeo em partes; o Google ignora o parâmetro.
-  return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media&key=${encodeURIComponent(key)}${size ? `&cais_size=${size}` : ""}`;
+  const google = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveId)}?alt=media&key=${encodeURIComponent(key)}`;
+  // /drive-video é atendido pelo service worker do portal (public/drive-stream-sw.js), que pede o vídeo ao
+  // Google em partes; sem o worker, a rota só redireciona para o Google.
+  return size ? `/drive-video/${encodeURIComponent(driveId)}?size=${size}&key=${encodeURIComponent(key)}` : google;
 };
