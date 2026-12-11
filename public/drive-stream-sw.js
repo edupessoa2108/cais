@@ -2,6 +2,8 @@
 // ("downloadQuotaExceeded"), mas aceita trechos pequenos: este service worker atende /drive-video/<id>
 // pedindo o vídeo ao Google em partes de 8 MB. Nada passa pelo servidor da cais.
 const CHUNK = 8 * 1024 * 1024;
+const MIN_CHUNK = 512 * 1024;
+const limits = new Map(); // maior parte que o Google aceitou por arquivo
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -21,8 +23,17 @@ async function piece(request, google, size) {
   const m = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") || "");
   const start = m ? Number(m[1]) : 0;
   if (start >= size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
-  const end = Math.min(m && m[2] ? Number(m[2]) : size - 1, start + CHUNK - 1, size - 1);
-  const res = await fetch(google, { headers: { range: `bytes=${start}-${end}` }, mode: "cors", credentials: "omit" });
+  const last = Math.min(m && m[2] ? Number(m[2]) : size - 1, size - 1);
+  // O limite do Google varia (já aceitou 8 MB, depois só 2 MB): se recusar, tenta partes menores.
+  let chunk = limits.get(google) ?? CHUNK;
+  let end, res;
+  for (;;) {
+    end = Math.min(last, start + chunk - 1);
+    res = await fetch(google, { headers: { range: `bytes=${start}-${end}` }, mode: "cors", credentials: "omit" });
+    if (res.status !== 403 || chunk <= MIN_CHUNK) break;
+    chunk /= 4;
+    limits.set(google, chunk);
+  }
   // Erro do Google: devolve como veio; o portal cai no player do Drive.
   if (res.status !== 206) return new Response(res.body, { status: res.status === 200 ? 502 : res.status });
   return new Response(res.body, {
