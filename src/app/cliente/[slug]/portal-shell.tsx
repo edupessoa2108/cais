@@ -2,14 +2,26 @@ import Image from "next/image";
 import Link from "next/link";
 import { brandingUrl } from "@/lib/format";
 import type { PortalClient } from "@/lib/portal-data";
+import { portalTheme } from "@/lib/portal-theme";
 
 // Cabeçalho do portal: a capa do cliente é a protagonista; o resto fica discreto.
-export function PortalShell({ client, children, hero = "compact" }: { client: PortalClient; children: React.ReactNode; hero?: "compact" | "full" }) {
+// As cores e a fonte seguem a aparência escolhida pelo profissional para este cliente.
+// hero="none": a página desenha o próprio topo (página da entrega).
+export function PortalShell({ client, children, hero = "compact" }: { client: PortalClient; children: React.ReactNode; hero?: "compact" | "full" | "none" }) {
   const cover = brandingUrl(client.cover_path);
   const logo = brandingUrl(client.logo_path);
   const title = client.portal_title || client.name;
+  const theme = portalTheme(client.portal_bg, client.portal_font);
+  if (hero === "none") {
+    return (
+      <div className="min-h-screen bg-mesa text-grafite" style={theme}>
+        {children}
+        <footer className="pb-10 pt-6 text-center text-xs text-nevoa">Conteúdo privado, compartilhado só com você.</footer>
+      </div>
+    );
+  }
   return (
-    <div className="min-h-screen bg-mesa">
+    <div className="min-h-screen bg-mesa text-grafite" style={theme}>
       <header className="relative">
         <div className={hero === "full" ? "relative h-[62vh] min-h-80" : "relative h-40 sm:h-56"} style={{ backgroundColor: client.accent_color }}>
           {cover && <Image unoptimized src={cover} alt="" fill priority sizes="100vw" className="object-cover" />}
@@ -23,7 +35,7 @@ export function PortalShell({ client, children, hero = "compact" }: { client: Po
         <div className="mx-auto flex max-w-5xl items-end gap-4 px-5">
           <Link
             href={`/cliente/${client.portal_slug}`}
-            className="relative -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-mesa bg-white sm:size-24"
+            className="relative -mt-10 size-20 shrink-0 overflow-hidden rounded-full border-4 border-[var(--p-bg,#eceef1)] bg-cartao sm:size-24"
             style={{ backgroundColor: logo ? undefined : client.accent_color }}
             aria-label={`Início de ${client.name}`}
           >

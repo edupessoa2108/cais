@@ -64,10 +64,10 @@ export function Album({ slug, chapters, accent, linkChapters }: { slug: string; 
               <p className="text-center">
                 <Link
                   href={`/cliente/${slug}/${c.id}`}
-                  className="inline-flex items-center rounded-full bg-white px-5 py-2.5 text-sm font-medium shadow-sm transition hover:shadow"
+                  className="inline-flex items-center rounded-full bg-cartao px-5 py-2.5 text-sm font-medium shadow-sm transition hover:shadow"
                   style={{ color: accent }}
                 >
-                  Aprovar, comentar e baixar esta entrega
+                  Abrir a galeria completa
                 </Link>
               </p>
             )}

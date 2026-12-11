@@ -38,8 +38,8 @@ const coverUrl = (f: PortalProject["files"][number]) =>
 function ProjectCard({ slug, project, accent }: { slug: string; project: PortalProject; accent: string }) {
   const coverFile = projectCover(project);
   return (
-    <Link href={`/cliente/${slug}/${project.id}`} className="group block overflow-hidden rounded-[22px] bg-white transition hover:-translate-y-0.5">
-      <div className="relative aspect-video bg-[#dfe2e6]" style={{ backgroundColor: coverFile ? undefined : `${accent}22` }}>
+    <Link href={`/cliente/${slug}/${project.id}`} className="group block overflow-hidden rounded-[22px] bg-cartao transition hover:-translate-y-0.5">
+      <div className="relative aspect-video bg-grafite/10" style={{ backgroundColor: coverFile ? undefined : `${accent}22` }}>
         {coverFile ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL assinada e temporária
           <img src={coverUrl(coverFile)} alt="" loading="lazy" className="size-full object-cover" />
@@ -89,7 +89,7 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
   }
   const welcome = client.portal_welcome ?? "Seus conteúdos, organizados para assistir, rever e baixar quando quiser.";
   const template = client.portal_template;
-  const empty = <p className="rounded-[22px] bg-white p-10 text-center text-nevoa">Os conteúdos aparecem aqui assim que forem publicados.</p>;
+  const empty = <p className="rounded-[22px] bg-cartao p-10 text-center text-nevoa">Os conteúdos aparecem aqui assim que forem publicados.</p>;
 
   if (template === "album") {
     const allChapters = await getPortalChapters(projects.map((p) => p.id));
@@ -172,14 +172,14 @@ async function Content({ params }: { params: PageProps<"/cliente/[slug]">["param
 function Skeleton() {
   return (
     <div className="min-h-screen bg-mesa">
-      <div className="h-40 animate-pulse bg-[#d6dade] sm:h-56" />
+      <div className="h-40 animate-pulse bg-grafite/15 sm:h-56" />
       <div className="mx-auto max-w-5xl space-y-6 px-5 py-10">
         <div className="flex gap-4">
           {[0, 1, 2, 3].map((n) => (
-            <div key={n} className="size-[70px] animate-pulse rounded-full bg-[#d6dade]" />
+            <div key={n} className="size-[70px] animate-pulse rounded-full bg-grafite/15" />
           ))}
         </div>
-        <div className="mx-auto h-96 max-w-[620px] animate-pulse rounded-[22px] bg-[#dfe2e6]" />
+        <div className="mx-auto h-96 max-w-[620px] animate-pulse rounded-[22px] bg-grafite/10" />
       </div>
     </div>
   );

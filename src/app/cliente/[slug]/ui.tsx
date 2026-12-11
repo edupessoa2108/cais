@@ -8,16 +8,32 @@ import { cn } from "@/lib/utils";
 /** Imagem com skeleton enquanto carrega e fallback quando a miniatura ainda não existe. */
 type Dims = (width: number, height: number) => void;
 
+/**
+ * Miniaturas do Google Drive às vezes falham por instantes (o Google limita rajadas de pedidos ou ainda está
+ * gerando a imagem). Tenta de novo até 3 vezes, com intervalo crescente, antes de desistir.
+ */
+export function useRetrySrc(src: string) {
+  const [attempt, setAttempt] = useState(0);
+  const current = attempt ? `${src}${src.includes("?") ? "&" : "?"}r=${attempt}` : src;
+  const onError = () => {
+    if (attempt >= 3) return false;
+    setTimeout(() => setAttempt((a) => a + 1), 700 * (attempt + 1));
+    return true;
+  };
+  return [current, onError] as const;
+}
+
 export function Img({ src, alt, className, fallbackSrc, onDims }: { src: string; alt: string; className?: string; fallbackSrc?: string; onDims?: Dims }) {
-  const [current, setCurrent] = useState(src);
+  const [base, setCurrent] = useState(src);
+  const [current, retry] = useRetrySrc(base);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
   const loaded = (el: HTMLImageElement) => {
     setState("ok");
     if (el.naturalWidth && el.naturalHeight) onDims?.(el.naturalWidth, el.naturalHeight);
   };
   return (
-    <span className={cn("relative block overflow-hidden bg-[#dfe2e6]", className)}>
-      {state === "loading" && <span className="absolute inset-0 animate-pulse bg-[#d6dade]" />}
+    <span className={cn("relative block overflow-hidden bg-grafite/10", className)}>
+      {state === "loading" && <span className="absolute inset-0 animate-pulse bg-grafite/15" />}
       {state !== "error" ? (
         // eslint-disable-next-line @next/next/no-img-element -- URL assinada e temporária
         <img
@@ -30,7 +46,11 @@ export function Img({ src, alt, className, fallbackSrc, onDims }: { src: string;
             if (el?.complete && el.naturalWidth > 0) loaded(el);
           }}
           onLoad={(e) => loaded(e.currentTarget)}
-          onError={() => (fallbackSrc && current !== fallbackSrc ? setCurrent(fallbackSrc) : setState("error"))}
+          onError={() => {
+            if (retry()) return;
+            if (fallbackSrc && base !== fallbackSrc) setCurrent(fallbackSrc);
+            else setState("error");
+          }}
           className={cn("size-full object-cover transition-opacity duration-300", state === "ok" ? "opacity-100" : "opacity-0")}
         />
       ) : (

@@ -13,7 +13,7 @@ export function PasswordGate({
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   return (
-    <form action={formAction} className="mx-auto max-w-sm space-y-4 rounded-2xl bg-white p-6 text-center shadow-sm">
+    <form action={formAction} className="mx-auto max-w-sm space-y-4 rounded-2xl bg-cartao p-6 text-center shadow-sm">
       <Lock className="mx-auto size-6" style={{ color: accent }} />
       <p className="font-heading text-lg font-semibold">Área protegida</p>
       <p className="text-sm text-neutral-500">Digite a senha que você recebeu para ver seus materiais.</p>

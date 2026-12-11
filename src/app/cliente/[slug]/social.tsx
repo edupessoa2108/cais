@@ -26,13 +26,13 @@ function FeedPost({ item, accent, onOpen }: { item: SocialItem; accent: string; 
   const [ratio, setRatio] = useState(item.width && item.height ? `${item.width} / ${item.height}` : "4 / 5");
   const onDims = (w: number, h: number) => !(item.width && item.height) && setRatio(`${w} / ${h}`);
   return (
-    <article className="overflow-hidden rounded-[22px] bg-white shadow-[0_1px_0_rgba(34,37,42,0.06)]">
+    <article className="overflow-hidden rounded-[22px] bg-cartao shadow-[0_1px_0_rgba(34,37,42,0.06)]">
       <header className="flex items-baseline justify-between gap-3 px-5 pb-3 pt-4">
         <p className="truncate text-sm font-medium">{item.projectTitle}</p>
         <time className="shrink-0 text-xs text-nevoa">{dateLabel(item.date)}</time>
       </header>
       {/* Vertical alto não é cortado: a largura diminui para caber em 80% da tela mantendo a proporção. */}
-      <div style={{ aspectRatio: ratio, width: `min(100%, calc(80vh * (${ratio})))` }} className="mx-auto bg-[#dfe2e6]">
+      <div style={{ aspectRatio: ratio, width: `min(100%, calc(80vh * (${ratio})))` }} className="mx-auto bg-grafite/10">
         {item.kind === "video" ? (
           <VideoBox item={item} accent={accent} className="size-full" onDims={onDims} />
         ) : (
@@ -73,7 +73,7 @@ export function Social({ slug, accent, stories, feed, reels, projects, show }: P
             <button key={g.id} type="button" onClick={() => setStory(n)} className="flex w-[76px] shrink-0 flex-col items-center gap-2">
               <span className="rounded-full p-[3px]" style={{ background: `conic-gradient(${accent}, ${accent}55, ${accent})` }}>
                 <span className="block rounded-full bg-mesa p-[2px]">
-                  {g.cover ? <Img src={g.cover} alt="" className="size-16 rounded-full" /> : <span className="block size-16 rounded-full bg-[#d6dade]" />}
+                  {g.cover ? <Img src={g.cover} alt="" className="size-16 rounded-full" /> : <span className="block size-16 rounded-full bg-grafite/15" />}
                 </span>
               </span>
               <span className="w-full truncate text-center text-xs">{g.title}</span>
@@ -126,7 +126,7 @@ export function Social({ slug, accent, stories, feed, reels, projects, show }: P
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p) => (
             <li key={p.id}>
-              <Link href={`/cliente/${slug}/${p.id}`} className="group block overflow-hidden rounded-[22px] bg-white">
+              <Link href={`/cliente/${slug}/${p.id}`} className="group block overflow-hidden rounded-[22px] bg-cartao">
                 {p.cover ? <Img src={p.cover} alt="" className="aspect-[4/3] w-full" /> : <span className="block aspect-[4/3] w-full" style={{ backgroundColor: `${accent}22` }} />}
                 <span className="block space-y-1 p-5">
                   <span className="block font-editorial text-xl">{p.title}</span>

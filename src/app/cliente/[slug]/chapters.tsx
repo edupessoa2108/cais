@@ -10,7 +10,7 @@ import { MediaCard } from "./media-card";
 export function ChapterNav({ sections, accent }: { sections: Pick<Section, "id" | "label" | "title" | "items">[]; accent: string }) {
   if (sections.length < 2) return null;
   return (
-    <nav aria-label="Capítulos desta entrega" className="rounded-[20px] bg-white p-2 shadow-[0_1px_2px_rgba(34,37,42,0.06)]">
+    <nav aria-label="Capítulos desta entrega" className="rounded-[20px] bg-cartao p-2 shadow-[0_1px_2px_rgba(34,37,42,0.06)]">
       <ol className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
         {sections.map((s) => (
           <li key={s.id}>

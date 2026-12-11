@@ -115,7 +115,7 @@ export function StoryViewer({ groups, start, onClose, accent }: { groups: Social
           <div className="flex gap-1">
             {group.items.map((it, n) => (
               <span key={it.id} className="h-0.5 flex-1 overflow-hidden rounded-full bg-white/30">
-                <span className="block h-full bg-white" style={{ width: `${n < i ? 100 : n === i ? progress * 100 : 0}%` }} />
+                <span className="block h-full bg-cartao" style={{ width: `${n < i ? 100 : n === i ? progress * 100 : 0}%` }} />
               </span>
             ))}
           </div>

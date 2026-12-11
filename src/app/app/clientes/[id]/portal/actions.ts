@@ -47,12 +47,15 @@ const settingsSchema = z.object({
   show_feed: z.enum(["on"]).optional(),
   show_stories: z.enum(["on"]).optional(),
   show_reels: z.enum(["on"]).optional(),
+  portal_bg: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor de fundo inválida."),
+  portal_font: z.enum(["serif", "sans"]),
+  accent_color: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Cor de destaque inválida."),
 });
 
 export async function savePortalSettings(clientId: string, _: PortalFormState, formData: FormData): Promise<PortalFormState> {
   const parsed = settingsSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: "Dados inválidos." };
-  const { welcome, password, remove_password, template, title, show_feed, show_stories, show_reels } = parsed.data;
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const { welcome, password, remove_password, template, title, show_feed, show_stories, show_reels, portal_bg, portal_font, accent_color } = parsed.data;
   if (password && password.length < 6) return { error: "A senha precisa ter pelo menos 6 caracteres." };
 
   const patch: Record<string, unknown> = {
@@ -62,6 +65,9 @@ export async function savePortalSettings(clientId: string, _: PortalFormState, f
     portal_show_feed: show_feed === "on",
     portal_show_stories: show_stories === "on",
     portal_show_reels: show_reels === "on",
+    portal_bg: portal_bg.toLowerCase(),
+    portal_font,
+    accent_color,
   };
   if (remove_password) patch.portal_password_hash = null;
   else if (password) patch.portal_password_hash = await hashPassword(password);

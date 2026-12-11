@@ -63,7 +63,7 @@ export function MediaCard({
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_1px_2px_rgba(34,37,42,0.06),0_8px_24px_-12px_rgba(34,37,42,0.18)]",
+        "flex flex-col overflow-hidden rounded-[20px] bg-cartao shadow-[0_1px_2px_rgba(34,37,42,0.06),0_8px_24px_-12px_rgba(34,37,42,0.18)]",
         solo && orientation === "horizontal" ? "sm:col-span-6" : SPAN[orientation ?? "unknown"],
       )}
     >

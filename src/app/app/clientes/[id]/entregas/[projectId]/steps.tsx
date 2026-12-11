@@ -76,7 +76,7 @@ export function InfoForm({ clientId, project }: { clientId: string; project: Pro
           className="w-full rounded-lg border p-3"
         />
       </label>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-1.5 text-sm">
           <span className="font-medium">Data de entrega</span>
           <input name="delivery_date" type="date" defaultValue={project.delivery_date ?? ""} className="h-10 w-full rounded-lg border px-3" />
@@ -89,15 +89,6 @@ export function InfoForm({ clientId, project }: { clientId: string; project: Pro
                 {l}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="space-y-1.5 text-sm">
-          <span className="font-medium">Estilo (se não houver capítulos)</span>
-          <select name="presentation" defaultValue={project.presentation ?? ""} className="h-10 w-full rounded-lg border bg-white px-3">
-            <option value="">Igual ao portal do cliente</option>
-            <option value="social">Social (Stories, Feed e Reels)</option>
-            <option value="album">Álbum / Evento</option>
-            <option value="files">Só arquivos para avaliar e baixar</option>
           </select>
         </label>
       </div>

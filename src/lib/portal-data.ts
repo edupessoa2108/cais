@@ -20,6 +20,8 @@ export type PortalClient = {
   portal_show_feed: boolean;
   portal_show_stories: boolean;
   portal_show_reels: boolean;
+  portal_bg: string | null;
+  portal_font: "serif" | "sans";
 };
 
 // Só colunas públicas: nada de dados financeiros ou anotações.
@@ -28,7 +30,7 @@ export const getPortalClient = cache(async (slug: string) => {
   const { data } = await createAdminClient()
     .from("clients")
     .select(
-      "id, owner_id, name, accent_color, logo_path, cover_path, portal_slug, portal_welcome, portal_password_hash, portal_template, portal_title, portal_show_feed, portal_show_stories, portal_show_reels",
+      "id, owner_id, name, accent_color, logo_path, cover_path, portal_slug, portal_welcome, portal_password_hash, portal_template, portal_title, portal_show_feed, portal_show_stories, portal_show_reels, portal_bg, portal_font",
     )
     .eq("portal_slug", slug)
     .eq("portal_enabled", true)

@@ -51,7 +51,6 @@ const updateSchema = z.object({
   status: z.enum(["planning", "production", "review", "delivered", "approved"]),
   delivery_date: z.string().transform((v) => v || null).pipe(z.iso.date().nullable()),
   description: z.string().trim().max(5000).transform((v) => v || null),
-  presentation: z.enum(["", "social", "album", "files"]).transform((v) => v || null),
 });
 
 export type ActionResult = { error?: string; ok?: string };
