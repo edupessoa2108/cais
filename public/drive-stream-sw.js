@@ -54,7 +54,9 @@ async function piece(request, { id, google, size, fallback }) {
     blocked.set(id, Date.now() + 10 * 60 * 1000);
   }
 
-  // Reserva: o mesmo trecho pela cais (a resposta já vem com o Content-Range do Drive).
+  // Reserva: o mesmo trecho pela cais. Reembalada: o player recusa partes vindas de endereços diferentes.
   const end = Math.min(last, start + CHUNK - 1);
-  return fetch(fallback, { headers: { range: `bytes=${start}-${end}` } });
+  const res = await fetch(fallback, { headers: { range: `bytes=${start}-${end}` } });
+  if (res.status !== 206) return new Response(res.body, { status: res.status });
+  return partial(res.body, res.headers.get("content-type"), start, end, size);
 }
