@@ -21,8 +21,9 @@ export async function GET(request: NextRequest) {
 
   const state = randomBytes(24).toString("base64url");
   const hint = request.nextUrl.searchParams.get("email") ?? undefined;
-  const response = NextResponse.redirect(buildAuthUrl(`${origin}/api/google/callback`, state, hint));
-  response.cookies.set(STATE_COOKIE, `${state}.${data.claims.sub}`, {
+  const agenda = request.nextUrl.searchParams.get("agenda") === "1";
+  const response = NextResponse.redirect(buildAuthUrl(`${origin}/api/google/callback`, state, hint, agenda));
+  response.cookies.set(STATE_COOKIE, `${state}.${data.claims.sub}.${agenda ? "a" : ""}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: origin.startsWith("https://"),

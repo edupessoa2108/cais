@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ListTodo, Plus, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { CALENDAR_SCOPE } from "@/lib/google/auth";
 import { eventsBetween, refreshOwner, type AgendaEvent } from "@/lib/agenda-data";
 import { addDays, dayKey, dayLabel, monthGrid, startOfDayIso, timeLabel, todayKey, weekday } from "@/lib/dates";
 import { EVENT_KIND_LABEL, EVENT_KIND_STYLE, type EventKind } from "@/lib/types";
@@ -88,7 +89,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/agenda"
       .gte("due_at", startOfDayIso(from))
       .lt("due_at", startOfDayIso(to))
       .returns<DueTask[]>(),
-    supabase.from("google_connections").select("status").maybeSingle(),
+    supabase.from("google_connections").select("status, scopes").maybeSingle(),
   ]);
 
   const dayList = Array.from({ length: days }, (_, i) => addDays(from, i));
@@ -142,7 +143,18 @@ async function Content({ searchParams }: { searchParams: PageProps<"/app/agenda"
           Conecte sua conta Google em Configurações para sincronizar a agenda.
         </Link>
       )}
-      {syncError && <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{syncError}</p>}
+      {conn && !(conn.scopes as string[] | null)?.includes(CALENDAR_SCOPE) && (
+        <a href="/api/google/connect?agenda=1" className="block rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          Seus compromissos ficam salvos aqui na cais. <span className="font-medium underline">Ativar sincronização com a Google Agenda</span> para ver
+          seus eventos do Google e enviar as captações para lá.
+        </a>
+      )}
+      {(sp.google === "negado" || sp.google === "permissoes") && (
+        <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+          Para sincronizar, marque a permissão da Google Agenda na tela do Google. Seus compromissos continuam salvos na cais.
+        </p>
+      )}
+      {syncError &&<p className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">{syncError}</p>}
 
       <div className="flex flex-wrap gap-2 text-xs">
         {(Object.keys(EVENT_KIND_LABEL) as EventKind[]).map((k) => (

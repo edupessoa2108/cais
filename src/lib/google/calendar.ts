@@ -1,7 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EventKind } from "@/lib/types";
-import { getAccessToken } from "./auth";
+import { CALENDAR_SCOPE, getAccessToken } from "./auth";
+
+/** A pessoa autorizou a Agenda? (a conexão básica com o Google só tem o Drive) */
+export async function calendarEnabled(ownerId: string) {
+  const { data } = await createAdminClient().from("google_connections").select("scopes, status").eq("owner_id", ownerId).maybeSingle();
+  return !!data && data.status !== "revoked" && (data.scopes as string[] | null)?.includes(CALENDAR_SCOPE) === true;
+}
 
 const API = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 const TZ = "America/Sao_Paulo";
@@ -84,10 +90,10 @@ export async function syncCalendar(ownerId: string, { force = false } = {}): Pro
   const admin = createAdminClient();
   const { data: conn } = await admin
     .from("google_connections")
-    .select("calendar_sync_token, calendar_synced_at, status")
+    .select("calendar_sync_token, calendar_synced_at, status, scopes")
     .eq("owner_id", ownerId)
     .maybeSingle();
-  if (!conn || conn.status === "revoked") return null;
+  if (!conn || conn.status === "revoked" || !(conn.scopes as string[] | null)?.includes(CALENDAR_SCOPE)) return null;
   if (!force && conn.calendar_synced_at && Date.now() - new Date(conn.calendar_synced_at).getTime() < 60_000) return null;
 
   const token = await getAccessToken(ownerId);
@@ -239,7 +245,9 @@ function toGoogle(e: EventInput) {
   };
 }
 
+// Sem a Agenda autorizada, o compromisso fica só na cais (nada é enviado ao Google).
 export async function upsertGoogleEvent(ownerId: string, e: EventInput, googleId: string | null) {
+  if (!(await calendarEnabled(ownerId))) return {};
   const token = await getAccessToken(ownerId);
   const ev = googleId
     ? await gcal<GEvent>(token, `/${encodeURIComponent(googleId)}`, { method: "PATCH", body: JSON.stringify(toGoogle(e)) })
@@ -248,6 +256,7 @@ export async function upsertGoogleEvent(ownerId: string, e: EventInput, googleId
 }
 
 export async function deleteGoogleEvent(ownerId: string, googleId: string) {
+  if (!(await calendarEnabled(ownerId))) return;
   const token = await getAccessToken(ownerId);
   try {
     await gcal(token, `/${encodeURIComponent(googleId)}`, { method: "DELETE" });

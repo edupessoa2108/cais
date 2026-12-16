@@ -17,7 +17,7 @@ const MESSAGES: Record<string, { ok: boolean; text: string }> = {
   negado: { ok: false, text: "Você cancelou a autorização no Google." },
   permissoes: {
     ok: false,
-    text: "Faltaram permissões. Na tela do Google, marque o acesso ao Drive e à Agenda e tente de novo.",
+    text: "Faltaram permissões. Na tela do Google, marque o acesso ao Drive e tente de novo.",
   },
   invalido: { ok: false, text: "A autorização expirou ou veio de outra sessão. Tente conectar de novo." },
   erro: { ok: false, text: "Não foi possível concluir a conexão com o Google. Tente de novo." },
@@ -166,8 +166,7 @@ async function GoogleCard() {
             Conectar conta Google
           </a>
           <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
-            Se o Google mostrar &ldquo;O Google não verificou este app&rdquo;, clique em <strong>Avançado</strong> e depois em{" "}
-            <strong>Acessar cais</strong>. Nossa verificação está em análise pelo Google. Marque as caixas do Drive e da Agenda na tela seguinte.
+            Na tela do Google, marque a caixa do Drive. A sincronização com a Google Agenda é opcional e pode ser ativada depois, na tela de Agenda.
           </p>
         </div>
       )}

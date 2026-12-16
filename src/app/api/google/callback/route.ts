@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encrypt } from "@/lib/crypto";
-import { GOOGLE_SCOPES, STATE_COOKIE, exchangeCode, fetchGoogleEmail, revokeToken } from "@/lib/google/auth";
+import { CALENDAR_SCOPE, GOOGLE_SCOPES, STATE_COOKIE, exchangeCode, fetchGoogleEmail, revokeToken } from "@/lib/google/auth";
 import { ensureFolder } from "@/lib/google/drive";
 
 function safeEqual(a: string, b: string) {
@@ -14,8 +14,10 @@ function safeEqual(a: string, b: string) {
 
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
+  const [cookieState, cookieUser, cookieFlag] = (request.cookies.get(STATE_COOKIE)?.value ?? "").split(".");
+  const agenda = cookieFlag === "a"; // a pessoa pediu para ativar a Agenda
   const back = (status: string) => {
-    const res = NextResponse.redirect(`${origin}/app/configuracoes?google=${status}`);
+    const res = NextResponse.redirect(`${origin}${agenda ? "/app/agenda" : "/app/configuracoes"}?google=${status}`);
     res.cookies.delete({ name: STATE_COOKIE, path: "/api/google" });
     return res;
   };
@@ -28,7 +30,6 @@ export async function GET(request: NextRequest) {
   const userId = data.claims.sub;
 
   // Protege contra CSRF: o state precisa bater com o cookie e com o usuário logado.
-  const [cookieState, cookieUser] = (request.cookies.get(STATE_COOKIE)?.value ?? "").split(".");
   const state = searchParams.get("state") ?? "";
   const code = searchParams.get("code");
   if (!code || !cookieState || cookieUser !== userId || !safeEqual(state, cookieState)) return back("invalido");
@@ -36,7 +37,8 @@ export async function GET(request: NextRequest) {
   try {
     const tokens = await exchangeCode(code, `${origin}/api/google/callback`);
     const granted = new Set(tokens.scope.split(" "));
-    const missing = GOOGLE_SCOPES.filter((s) => s !== "openid" && !granted.has(s));
+    const required = agenda ? [...GOOGLE_SCOPES, CALENDAR_SCOPE] : GOOGLE_SCOPES;
+    const missing = required.filter((s) => s !== "openid" && !granted.has(s));
     if (missing.length || !tokens.refresh_token) {
       await revokeToken(tokens.access_token);
       return back("permissoes");

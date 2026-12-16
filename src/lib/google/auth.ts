@@ -1,12 +1,14 @@
 import { decrypt, encrypt } from "@/lib/crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+// Conexão básica (Drive): escopos não sensíveis, sem o aviso de "app não verificado".
 export const GOOGLE_SCOPES = [
   "openid",
   "https://www.googleapis.com/auth/userinfo.email",
   "https://www.googleapis.com/auth/drive.file",
-  "https://www.googleapis.com/auth/calendar.events",
 ];
+// Agenda: escopo sensível, pedido só quando a pessoa ativa a sincronização na tela de Agenda.
+export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const STATE_COOKIE = "g_oauth_state";
@@ -27,12 +29,12 @@ function credentials() {
   return { id, secret };
 }
 
-export function buildAuthUrl(redirectUri: string, state: string, loginHint?: string) {
+export function buildAuthUrl(redirectUri: string, state: string, loginHint?: string, withCalendar = false) {
   const params = new URLSearchParams({
     client_id: credentials().id,
     redirect_uri: redirectUri,
     response_type: "code",
-    scope: GOOGLE_SCOPES.join(" "),
+    scope: [...GOOGLE_SCOPES, ...(withCalendar ? [CALENDAR_SCOPE] : [])].join(" "),
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
