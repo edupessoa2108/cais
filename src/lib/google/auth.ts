@@ -37,7 +37,9 @@ export function buildAuthUrl(redirectUri: string, state: string, loginHint?: str
     scope: [...GOOGLE_SCOPES, ...(withCalendar ? [CALENDAR_SCOPE] : [])].join(" "),
     access_type: "offline",
     prompt: "consent",
-    include_granted_scopes: "true",
+    // Só junta permissões antigas quando a Agenda é pedida: senão o Google soma a Agenda já autorizada
+    // e mostra o aviso de "app não verificado" mesmo pedindo só o Drive.
+    include_granted_scopes: withCalendar ? "true" : "false",
     state,
   });
   if (loginHint) params.set("login_hint", loginHint);

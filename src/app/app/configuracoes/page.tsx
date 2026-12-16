@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import { getGoogleConnection } from "@/lib/google/connection";
+import { CALENDAR_SCOPE } from "@/lib/google/auth";
 import { pendingPayment } from "@/lib/billing/asaas";
 import { PLANS, STATUS_LABEL, formatPrice, type PlanId } from "@/lib/billing/plans";
 import { getMySubscription } from "@/lib/billing/subscription";
@@ -147,7 +148,8 @@ async function GoogleCard() {
           )}
           <div className="flex flex-wrap gap-2 pt-2">
             <a
-              href={`/api/google/connect?email=${encodeURIComponent(conn.google_email)}`}
+              /* Quem já sincroniza a Agenda reconecta pedindo a Agenda junto, para não perdê-la. */
+              href={`/api/google/connect?email=${encodeURIComponent(conn.google_email)}${conn.scopes?.includes(CALENDAR_SCOPE) ? "&agenda=1" : ""}`}
               className="rounded-xl bg-sunset px-4 py-2.5 text-sm font-medium text-white hover:bg-sunset/90"
             >
               {healthy ? "Reconectar" : "Reconectar agora"}
