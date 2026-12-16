@@ -36,7 +36,8 @@ export default function Termos() {
       <section>
         <h2>3. Planos e pagamento</h2>
         <ul>
-          <li>Toda conta nova tem um período de teste grátis de 4 dias. A assinatura é feita no início do teste e a primeira mensalidade vence ao final dele.</li>
+          <li>A primeira mensalidade é cobrada na assinatura, e o acesso ao painel é liberado assim que o pagamento é confirmado.</li>
+          <li>Garantia de 7 dias: se você desistir em até 7 dias da primeira cobrança, devolvemos 100% do valor pago, conforme o direito de arrependimento (art. 49 do Código de Defesa do Consumidor). Basta pedir pelo nosso contato.</li>
           <li>Os planos são mensais, cobrados pelo Asaas (cartão de crédito ou Pix), sem fidelidade, e podem ser cancelados a qualquer momento em Configurações. O acesso segue até o fim do período pago.</li>
           <li>Se a mensalidade não for paga, o acesso ao painel é suspenso até a regularização. Seus arquivos continuam no seu Google Drive.</li>
           <li>Os valores podem mudar com aviso prévio de 30 dias.</li>

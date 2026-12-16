@@ -1,7 +1,8 @@
 export type PlanId = "profissional" | "estudio";
 export type SubscriptionStatus = "pending" | "trialing" | "active" | "past_due" | "canceled";
 
-export const TRIAL_DAYS = 4;
+/** Sem teste grátis: paga na hora e tem 7 dias para pedir o dinheiro de volta (direito de arrependimento, CDC art. 49). */
+export const GUARANTEE_DAYS = 7;
 
 export const PLANS: Record<PlanId, { name: string; price: number; pitch: string; items: string[]; clientLimit: number | null }> = {
   profissional: {

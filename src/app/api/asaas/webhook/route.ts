@@ -50,8 +50,8 @@ async function handle(admin: SupabaseClient, body: Payload) {
     if (!row) return console.warn("[asaas/webhook] assinatura sem dono", s.id);
     const patch: Record<string, unknown> = { asaas_subscription_id: s.id, updated_at: now };
     if (s.customer) patch.asaas_customer_id = s.customer;
+    // Sem teste grátis: a assinatura criada continua "pending" até o pagamento confirmar (PAYMENT_*).
     if (event === "SUBSCRIPTION_INACTIVATED" || event === "SUBSCRIPTION_DELETED") patch.status = "canceled";
-    else if (row.status === "pending") patch.status = "trialing";
     const { error } = await admin.from("subscriptions").update(patch).eq("owner_id", row.owner_id);
     if (error) throw error;
     return;

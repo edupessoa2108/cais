@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, Download, FolderLock, MessageSquareText, Play } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { PLANS as BILLING_PLANS, TRIAL_DAYS, formatPrice } from "@/lib/billing/plans";
+import { PLANS as BILLING_PLANS, GUARANTEE_DAYS, formatPrice } from "@/lib/billing/plans";
 
 export const metadata: Metadata = {
   title: { absolute: "cais · Gestão de clientes e entrega de vídeos e fotos para videomakers e fotógrafos" },
@@ -51,9 +51,9 @@ export default function Home() {
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <Link href="/cadastro" className="rounded-xl bg-sunset px-6 py-3.5 font-medium text-white transition hover:bg-sunset/90">
-                Criar conta e testar
+                Criar minha conta
               </Link>
-              <span className="text-sm text-white/60">{TRIAL_DAYS} dias grátis para testar tudo.</span>
+              <span className="text-sm text-white/60">Garantia de {GUARANTEE_DAYS} dias ou seu dinheiro de volta.</span>
             </div>
           </div>
           <PortalPreview />
@@ -156,7 +156,7 @@ export default function Home() {
       <section id="planos" className="scroll-mt-6 bg-petroleo text-white">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-24">
           <h2 className="font-heading text-3xl font-semibold tracking-tight sm:text-4xl">Planos simples.</h2>
-          <p className="mt-3 text-white/70">{TRIAL_DAYS} dias grátis para testar tudo. Sem fidelidade, cancele quando quiser.</p>
+          <p className="mt-3 text-white/70">Garantia de {GUARANTEE_DAYS} dias: se não gostar, devolvemos 100%. Sem fidelidade, cancele quando quiser.</p>
           <div className="mt-12 grid max-w-4xl gap-6 md:grid-cols-2">
             {PLANS.map((p) => (
               <div key={p.name} className={`flex flex-col rounded-2xl p-7 ${p.featured ? "bg-white text-petroleo" : "border border-white/15"}`}>
@@ -179,7 +179,7 @@ export default function Home() {
                     p.featured ? "bg-sunset text-white hover:bg-sunset/90" : "bg-white/10 hover:bg-white/20"
                   }`}
                 >
-                  Testar {TRIAL_DAYS} dias grátis
+                  Assinar o {p.name}
                 </Link>
               </div>
             ))}

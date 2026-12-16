@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { PLANS, TRIAL_DAYS, formatPrice, type PlanId } from "@/lib/billing/plans";
+import { GUARANTEE_DAYS, PLANS, formatPrice, type PlanId } from "@/lib/billing/plans";
 import { startSubscription } from "./actions";
 
 const METHODS = [
-  { id: "CREDIT_CARD", label: "Cartão de crédito", hint: `Cobrança automática depois de ${TRIAL_DAYS} dias.` },
-  { id: "PIX", label: "Pix", hint: `O Pix da 1ª mensalidade vence em ${TRIAL_DAYS} dias.` },
+  { id: "CREDIT_CARD", label: "Cartão de crédito", hint: "Renova sozinho todo mês. Acesso na hora." },
+  { id: "PIX", label: "Pix", hint: "Acesso assim que o Pix cair. Novo Pix todo mês." },
 ] as const;
 
 export function SubscribeForm() {
@@ -89,10 +89,10 @@ export function SubscribeForm() {
 
       <div className="space-y-2">
         <Button type="submit" size="lg" className="h-12 w-full bg-sunset text-base hover:bg-sunset/90" disabled={pending}>
-          {pending ? "Preparando..." : `Começar ${TRIAL_DAYS} dias grátis`}
+          {pending ? "Preparando..." : `Assinar por ${formatPrice(PLANS[plan].price)}/mês`}
         </Button>
         <p className="text-center text-xs text-muted-foreground">
-          Sem fidelidade. Cancele quando quiser em Configurações. {method === "CREDIT_CARD" ? "Você vai para a página segura do Asaas para cadastrar o cartão." : ""}
+          Garantia de {GUARANTEE_DAYS} dias: se não gostar, devolvemos 100%. Sem fidelidade, cancele quando quiser. {method === "CREDIT_CARD" ? "Você vai para a página segura do Asaas para cadastrar o cartão." : ""}
         </p>
       </div>
     </form>
