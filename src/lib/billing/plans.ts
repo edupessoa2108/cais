@@ -9,7 +9,7 @@ export const PLANS: Record<PlanId, { name: string; price: number; pitch: string;
     name: "Profissional",
     price: 127,
     pitch: "Para quem vive de audiovisual e atende uma carteira fixa.",
-    items: ["Até 20 clientes", "Portais Social, Álbum e Entregas", "Google Drive e Agenda", "Portais com senha, ZIP e versões", "Feedback e aprovação"],
+    items: ["Até 20 clientes", "Portais Social, Álbum e Entregas", "Google Drive e Agenda", "Portais com senha e histórico de versões", "Download na qualidade original", "Feedback e aprovação"],
     clientLimit: 20,
   },
   estudio: {

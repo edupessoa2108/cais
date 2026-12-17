@@ -14,7 +14,8 @@ async function Edit({ params }: { params: Promise<{ id: string }> }) {
       <div className="space-y-2 border-t pt-6">
         <h2 className="text-sm font-semibold text-destructive">Zona de perigo</h2>
         <p className="text-sm text-muted-foreground">
-          Excluir o cliente apaga checklist, anotações e prazos. Não dá para desfazer.
+          Excluir o cliente apaga checklist, anotações, prazos e entregas da cais e fecha os links dos arquivos. Os arquivos continuam no seu
+          Drive. Não dá para desfazer.
         </p>
         <DeleteClientButton action={deleteClientAction.bind(null, id)} />
       </div>

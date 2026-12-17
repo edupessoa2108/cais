@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { DRIVE_REF } from "@/lib/google/images";
+import { revokeFileShare } from "@/lib/google/share";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type FormState = { error: string } | null;
 
@@ -90,9 +92,30 @@ export async function updateClientAction(
   redirect(`/app/clientes/${id}`);
 }
 
-export async function deleteClientAction(id: string) {
+export async function deleteClientAction(id: string): Promise<FormState> {
   const supabase = await createClient();
-  await supabase.from("clients").delete().eq("id", id);
+  const { data: claims } = await supabase.auth.getClaims();
+  const ownerId = claims?.claims?.sub;
+  if (!ownerId) return { error: "Sessão expirada. Entre novamente." };
+
+  // Fecha os links do Drive antes de excluir: depois do cascade a cais perde o registro para revogá-los.
+  const { data: shared } = await supabase
+    .from("media_files")
+    .select("id, drive_file_id, share_permission_id")
+    .eq("client_id", id)
+    .not("share_permission_id", "is", null);
+  if (shared?.length) {
+    const admin = createAdminClient();
+    try {
+      for (const f of shared) await revokeFileShare(admin, ownerId, f);
+    } catch (e) {
+      console.error("[deleteClient] revogar links", e instanceof Error ? e.message : e);
+      return { error: "Não foi possível fechar os links dos arquivos no Google Drive. Verifique a conexão com o Google em Configurações e tente de novo." };
+    }
+  }
+
+  const { error } = await supabase.from("clients").delete().eq("id", id);
+  if (error) return { error: "Não foi possível excluir o cliente." };
   revalidatePath("/app/clientes");
   redirect("/app/clientes");
 }
