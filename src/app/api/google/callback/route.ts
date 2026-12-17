@@ -73,6 +73,30 @@ export async function GET(request: NextRequest) {
     });
     if (error) throw new Error(error.message);
 
+    // Teste por código: a mesma conta Google não pode servir a dois testes (várias contas da mesma pessoa).
+    const { data: mine } = await admin.from("trial_redemptions").select("id").eq("owner_id", userId).maybeSingle();
+    if (mine) {
+      const { data: other } = await admin
+        .from("trial_redemptions")
+        .select("id")
+        .eq("google_email", email)
+        .neq("id", mine.id)
+        .limit(1)
+        .maybeSingle();
+      if (other) {
+        await admin
+          .from("subscriptions")
+          .update({ trial_ends_at: new Date().toISOString() })
+          .eq("owner_id", userId)
+          .eq("billing_type", "TRIAL")
+          .eq("status", "trialing");
+        const res = NextResponse.redirect(`${origin}/assinar?teste=repetido`);
+        res.cookies.delete({ name: STATE_COOKIE, path: "/api/google" });
+        return res;
+      }
+      await admin.from("trial_redemptions").update({ google_email: email }).eq("id", mine.id);
+    }
+
     return back("ok");
   } catch (e) {
     console.error("[google/callback]", e);

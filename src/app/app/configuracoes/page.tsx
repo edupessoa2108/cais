@@ -21,8 +21,7 @@ const MESSAGES: Record<string, { ok: boolean; text: string }> = {
     text: "Faltaram permissões. Na tela do Google, marque o acesso ao Drive e tente de novo.",
   },
   invalido: { ok: false, text: "A autorização expirou ou veio de outra sessão. Tente conectar de novo." },
-  erro: { ok: false, text: "Não foi possível concluir a conexão com o Google. Tente de novo." },
-};
+  erro: { ok: false, text: "Não foi possível concluir a conexão com o Google. Tente de novo." },};
 
 const BILLING_MESSAGES: Record<string, { ok: boolean; text: string }> = {
   cancelada: { ok: true, text: "Assinatura cancelada. Seu acesso continua até o fim do período já pago." },
@@ -62,14 +61,27 @@ async function BillingCard() {
           <h2 className="font-heading text-lg font-semibold">Assinatura</h2>
           <p className="text-sm text-muted-foreground">
             Plano {plan.name}
-            {comp ? " · cortesia" : ` · ${formatPrice(plan.price)}/mês · ${sub.billing_type === "PIX" ? "Pix" : "Cartão"}`}
+            {comp
+              ? " · cortesia"
+              : sub.billing_type === "TRIAL"
+                ? " · teste por código"
+                : ` · ${formatPrice(plan.price)}/mês · ${sub.billing_type === "PIX" ? "Pix" : "Cartão"}`}
           </p>
         </div>
         <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{STATUS_LABEL[sub.status]}</span>
       </div>
 
       {sub.status === "trialing" && sub.trial_ends_at && (
-        <p className="text-sm">Teste grátis até {formatDate(sub.trial_ends_at)}. A primeira mensalidade vence nessa data.</p>
+        sub.billing_type === "TRIAL" ? (
+          <p className="text-sm">
+            Teste até {formatDate(sub.trial_ends_at)}.{" "}
+            <a href="/assinar" className="font-medium text-sunset hover:underline">
+              Assinar agora
+            </a>
+          </p>
+        ) : (
+          <p className="text-sm">Teste grátis até {formatDate(sub.trial_ends_at)}. A primeira mensalidade vence nessa data.</p>
+        )
       )}
       {sub.status === "canceled" && sub.paid_until && <p className="text-sm">Acesso liberado até {formatDate(sub.paid_until)}.</p>}
 

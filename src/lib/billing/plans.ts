@@ -27,7 +27,7 @@ export const formatPrice = (v: number) => v.toLocaleString("pt-BR", { style: "cu
 
 export type SubscriptionRow = {
   plan: PlanId;
-  billing_type: "CREDIT_CARD" | "PIX" | "COMP";
+  billing_type: "CREDIT_CARD" | "PIX" | "COMP" | "TRIAL";
   status: SubscriptionStatus;
   trial_ends_at: string | null;
   paid_until: string | null;
@@ -40,14 +40,18 @@ const GRACE_MS = 2 * 24 * 60 * 60 * 1000;
 export function hasAccess(sub: SubscriptionRow | null, now = Date.now()) {
   if (!sub) return false;
   if (sub.status === "active") return true;
-  if (sub.status === "trialing") return !sub.trial_ends_at || Date.parse(sub.trial_ends_at) + GRACE_MS > now;
+  // Teste por código (TRIAL) acaba na hora marcada; o teste antigo tinha 2 dias de tolerância.
+  if (sub.status === "trialing") {
+    if (!sub.trial_ends_at) return sub.billing_type !== "TRIAL";
+    return Date.parse(sub.trial_ends_at) + (sub.billing_type === "TRIAL" ? 0 : GRACE_MS) > now;
+  }
   if (sub.status === "canceled" || sub.status === "past_due") return !!sub.paid_until && Date.parse(sub.paid_until) > now;
   return false;
 }
 
 export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
   pending: "Aguardando pagamento",
-  trialing: "Em teste grátis",
+  trialing: "Em teste",
   active: "Ativa",
   past_due: "Pagamento pendente",
   canceled: "Cancelada",

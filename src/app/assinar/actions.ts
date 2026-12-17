@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { TRIAL_ERRORS, ipHash, normalizeEmail } from "@/lib/billing/trial";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AsaasError, asaasDate, checkoutUrl, createCheckout, createCustomer, createSubscription, deleteSubscription } from "@/lib/billing/asaas";
 import { cleanDocument, isValidDocument } from "@/lib/billing/document";
@@ -9,6 +11,36 @@ import { PLANS, hasAccess } from "@/lib/billing/plans";
 import { getMySubscription } from "@/lib/billing/subscription";
 
 export type SubscribeState = { message: string } | null;
+
+const codeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{6,32}$/, "Código inválido.");
+
+/** Ativa um código de teste (uso único). As regras contra repetição ficam no banco (redeem_trial_code). */
+export async function redeemTrialCode(_prev: SubscribeState, formData: FormData): Promise<SubscribeState> {
+  const { userId, email, sub } = await getMySubscription();
+  if (!userId || !email) redirect("/login");
+  const code = codeSchema.safeParse(formData.get("code") ?? "");
+  if (!code.success) return { message: TRIAL_ERRORS.invalido };
+
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+  const admin = createAdminClient();
+  const { data: result, error } = await admin.rpc("redeem_trial_code", {
+    p_code: code.data,
+    p_owner: userId,
+    p_email_norm: normalizeEmail(email),
+    p_ip_hash: ip ? ipHash(ip) : null,
+  });
+  if (error) {
+    console.error("[teste] resgatar código", error.message);
+    return { message: "Não foi possível ativar o código agora. Tente de novo em instantes." };
+  }
+  if (result !== "ok") return { message: TRIAL_ERRORS[result as string] ?? TRIAL_ERRORS.invalido };
+
+  // Pix gerado e não pago antes do código: apaga no Asaas para não gerar cobrança durante o teste.
+  if (sub?.asaas_subscription_id) {
+    await deleteSubscription(sub.asaas_subscription_id).catch((e) => console.warn("[teste] apagar pendente", e));
+  }
+  redirect("/app?teste=ok");
+}
 
 const schema = z.object({
   plan: z.enum(["profissional", "estudio"]),
@@ -22,7 +54,8 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export async function startSubscription(_prev: SubscribeState, formData: FormData): Promise<SubscribeState> {
   const { userId, email, sub } = await getMySubscription();
   if (!userId || !email) redirect("/login");
-  if (hasAccess(sub)) redirect("/app");
+  // Quem está no teste por código pode assinar antes do fim.
+  if (hasAccess(sub) && sub?.billing_type !== "TRIAL") redirect("/app");
 
   const parsed = schema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { message: parsed.error.issues[0]?.message ?? "Confira os dados." };

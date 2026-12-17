@@ -54,7 +54,17 @@ async function SubscriptionGate({ children }: { children: React.ReactNode }) {
   const { userId, sub } = await getMySubscription();
   if (!userId) redirect("/login");
   if (!hasAccess(sub)) redirect("/assinar");
-  return children;
+  if (sub?.billing_type !== "TRIAL" || !sub.trial_ends_at) return children;
+  const ends = new Date(sub.trial_ends_at).toLocaleString("pt-BR", { timeZone: "America/Recife", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  return (
+    <>
+      <Link href="/assinar" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sunset/40 bg-sunset/10 p-3 text-sm">
+        <span>Você está no teste da cais até {ends}. Tudo o que você montar continua salvo quando assinar.</span>
+        <span className="font-medium text-sunset">Assinar agora →</span>
+      </Link>
+      {children}
+    </>
+  );
 }
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
